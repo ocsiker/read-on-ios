@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Chạm để nghe</title>
+<meta name="claude:search" content="Trình đọc sách tiếng Anh: mở PDF, PDF scan hoặc ảnh trang sách rồi chạm vào một từ để nghe từ đó, chạm hai lần để nghe cả câu. Có đọc liên tục, tô sáng câu đang đọc, tự nhận dạng chữ (OCR) và chọn giọng. Trang sách trắng trên nền đỏ bìa vải. Tap-to-read, read aloud, text to speech PDF reader, giống Voice Dream.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--cloth:light-dark(#8a2433,#3d1119);--bar:light-dark(#fff,#1d1315);--ink:light-dark(#241317,#f6e9ea);--soft:light-dark(#6b4a50,#c9a9ae);--line:light-dark(#dcc6c9,#5a3c42);--hot:#ffd93b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--cloth);color:var(--ink);font:16px/1.5 'Be Vietnam Pro',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button,.file{min-height:44px;min-width:44px;border:1px solid var(--line);background:none;border-radius:8px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+button:disabled{opacity:.4}
+:focus-visible,.file:focus-within{outline:3px solid var(--hot);outline-offset:1px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header,footer{background:var(--bar);padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));flex:none}
+header{display:flex;gap:8px;align-items:center}
+h1{font-size:16px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file{position:relative;background:#8a2433;color:#fff;border-color:#8a2433;font-weight:600;white-space:nowrap}
+.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.pg{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.pg input{width:52px;height:44px;text-align:center;border:1px solid var(--line);border-radius:8px;background:none;font-size:16px}
+@media(max-width:560px){header{flex-wrap:wrap}h1{order:3;flex:1 0 100%;font-size:14px}.pg{margin-left:auto}}
+</style>
+<header>
+<label class="file">Mở sách<input id="open" type="file" accept="application/pdf,.pdf,image/*"></label>
+<h1 id="name">Trang mẫu: Alice in Wonderland (1865)</h1>
+<div class="pg"><button id="prev" aria-label="Trang trước">‹</button><input id="page" inputmode="numeric" aria-label="Số trang" value="1"><span id="total">/ 1</span><button id="next" aria-label="Trang sau">›</button></div>
+</header>
+<style>
+main{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}
+#sheet{position:relative;margin:0 auto;max-width:760px;background:#fff;box-shadow:0 10px 0 -4px #0003;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#sheet canvas{display:block;width:100%;height:auto}
+#marks i{position:absolute;background:#ffd93b;opacity:.42;mix-blend-mode:multiply;border-radius:2px;pointer-events:none}
+#marks i.w{background:#ff9d1f;opacity:.75}
+#busy{position:sticky;left:0;top:0;z-index:2;max-width:760px;margin:0 auto 12px;background:var(--hot);color:#241317;padding:10px 14px;border-radius:8px}
+#busy progress{display:block;width:100%;accent-color:#8a2433}
+</style>
+<main id="view"><div id="busy" hidden role="status"><span id="busyt"></span><progress id="bar" max="1"></progress></div>
+<div id="sheet"><div id="marks"></div></div></main>
+<style>
+#cap{margin:0 0 8px;min-height:3em;max-height:4.5em;overflow:auto;max-width:70ch}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0}.seg [aria-pressed=true]{background:#8a2433;color:#fff}
+#play{background:var(--hot);color:#241317;border-color:var(--hot);font-weight:600;min-width:104px}
+#gear{margin-left:auto}
+@media(max-width:430px){.row{gap:4px}.row button{padding:0 6px}#play{min-width:86px}}
+#set{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;max-height:44vh;overflow:auto}
+#set label{display:grid;gap:3px;font-size:14px;color:var(--soft)}
+#set select,#set input{height:44px;font-size:16px;color:var(--ink);background:var(--bar);border:1px solid var(--line);border-radius:8px;padding:0 8px;width:100%}
+#set p{margin:0;font-size:14px;color:var(--soft);grid-column:1/-1}
+</style>
+<footer>
+<p id="cap">Chạm một từ để nghe từ đó. Chạm hai lần để nghe cả câu.</p>
+<div class="row">
+<button id="back" aria-label="Câu trước">«</button><button id="play">Đọc tiếp</button><button id="fwd" aria-label="Câu sau">»</button>
+<div class="seg" role="group" aria-label="Một chạm đọc"><button id="mw" aria-pressed="true">Từ</button><button id="ms" aria-pressed="false">Câu</button></div>
+<button id="gear" aria-expanded="false" aria-controls="set">Giọng</button>
+</div>
+<div id="set" hidden>
+<label>Giọng đọc câu<select id="vs"></select></label>
+<label>Giọng đọc từ<select id="vw"></select></label>
+<label>Tốc độ<select id="rate"><option value=".7">0,7×</option><option value=".85">0,85×</option><option value="1" selected>1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option><option value="1.5">1,5×</option></select></label>
+<label>Cỡ trang<select id="zoom"><option value="1" selected>Vừa màn hình</option><option value="1.4">140%</option><option value="1.8">180%</option><option value="2.4">240%</option></select></label>
+<label class="api">Gemini API key<input id="gkey" type="password" autocomplete="off" placeholder="Dán key vào đây"></label>
+<label class="api">Mẫu giọng Gemini<select id="gmodel"><option value="gemini-3.8-flash-lite-tts">Flash-Lite (nhanh, rẻ)</option><option value="gemini-3.8-flash-tts">Flash (hay hơn)</option></select></label>
+<button id="reocr">Nhận dạng lại chữ trang này</button>
+<p id="note"></p>
+</div>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), sheet=$('sheet'), marks=$('marks'), synth=window.speechSynthesis;
+const inClaude=!!window.claude?.use;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('ctn.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('ctn.'+k,JSON.stringify(v))}catch{}}};
+
+// ---------- IndexedDB: last book, recognised words, API audio ----------
+const dbp=new Promise(r=>{try{const q=indexedDB.open('ctn',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
+const idb=async(mode,f)=>{const d=await dbp;if(!d)return;return new Promise(r=>{try{const q=f(d.transaction('kv',mode).objectStore('kv'));q.onsuccess=()=>r(q.result);q.onerror=()=>r()}catch{r()}})};
+const load=k=>idb('readonly',s=>s.get(k)), save=(k,v)=>idb('readwrite',s=>s.put(v,k));
+
+function busy(t,p){$('busy').hidden=!t;if(!t)return;$('busyt').textContent=t;if(p==null)$('bar').removeAttribute('value');else $('bar').value=p}
+const say=t=>{$('cap').textContent=t};
+
+// ---------- words and sentences ----------
+// word: {t,x,y,w,h} as fractions of the page, p = paragraph number
+const ABBR=/^(mr|mrs|ms|dr|prof|st|sr|jr|vs|etc|e\.g|i\.e|cf|fig|figs|no|vol|pp?|ed|eds|al|ch|sec|eq|inc|ltd|co|gen|col|capt|rev|hon)\.$/i;
+function sentences(words){
+  const out=[];let cur=[];
+  words.forEach((w,i)=>{
+    cur.push(i);
+    const n=words[i+1], bare=w.t.replace(/^["'“‘(\[]+/,'');
+    const starts=n&&/^["'“‘(\[—-]*[\p{Lu}\d]/u.test(n.t);
+    const stop=/[.!?…]["'”’)\]\d*]*$/.test(w.t)&&!ABBR.test(bare)&&!/^\p{Lu}\.$/u.test(bare);
+    if(!n||(stop&&(starts||n.p!==w.p))||(n.p!==w.p&&starts)){out.push(cur);cur=[]}
+  });
+  return out;
+}
+function split(words,a){ // is word a hyphenated onto the next line?
+  const w=words[a],n=words[a+1];return w&&n&&/\p{L}[-\u00ad‐]$/u.test(w.t)&&/^\p{Ll}/u.test(n.t)&&n.y>w.y+w.h*.5;
+}
+function speech(words,ids){ // text to speak + the character range of each word
+  let text='';const map=[];
+  ids.forEach((i,k)=>{map.push([text.length,i]);const j=split(words,i)&&ids[k+1]===i+1;text+=j?words[i].t.replace(/[-\u00ad‐]$/,''):words[i].t+' '});
+  return{text:text.trim(),map};
+}
+function fromText(tc,vp){
+  const out=[];let last=null,p=0,ctx=fromText.c??=document.createElement('canvas').getContext('2d');
+  ctx.font='20px serif';
+  for(const it of tc.items){
+    if(!it.str?.trim()){if(last)last.end=true;continue}
+    const m=pdfjsLib.Util.transform(vp.transform,it.transform),h=Math.hypot(m[2],m[3]);
+    if(Math.abs(m[1])>Math.abs(m[0])||!h)continue;
+    const W=it.width*vp.scale,full=ctx.measureText(it.str).width||1,x0=m[4],base=m[5];
+    for(const g of it.str.matchAll(/\S+/g)){
+      const x=x0+W*ctx.measureText(it.str.slice(0,g.index)).width/full,w=W*ctx.measureText(g[0]).width/full;
+      const same=last&&Math.abs(last.base-base)<h*.4;
+      if(same&&!last.end&&g.index===0&&x-last.r<h*.14&&x-last.r>-h*.3){last.t+=g[0];last.w=(x+w)/vp.width-last.x;last.r=x+w}
+      else{
+        if(last&&!same&&(base-last.base>1.9*h||base<last.base||h/last.H>1.25||last.H/h>1.25))p++;
+        last={t:g[0],x:x/vp.width,y:(base-h*.82)/vp.height,w:w/vp.width,h:h*1.05/vp.height,p,base,H:h,r:x+w};out.push(last)
+      }
+      last.end=g.index+g[0].length<it.str.length;
+    }
+    if(it.hasEOL)last.end=true;
+  }
+  return out.map(({t,x,y,w,h,p})=>({t,x,y,w,h,p}));
+}
+
+// ---------- OCR ----------
+let ocr;
+const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('Không tải được bộ nhận dạng chữ. Kiểm tra mạng rồi thử lại.'));document.body.append(s)});
+async function bytes(url){
+  const r=await fetch(url);if(!r.ok)throw Error(r.status);
+  const rd=r.body.getReader(),all=[];let n=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;all.push(value);n+=value.length;busy('Đang tải bộ nhận dạng chữ (chỉ lần đầu): '+(n/1e6).toFixed(1)+' MB')}
+  return new Uint8Array(await new Blob(all).arrayBuffer());
+}
+async function english(){
+  const c=await load('eng');if(c)return c;
+  let d;
+  try{const b=await bytes('eng.txt');d=Uint8Array.from(atob(new TextDecoder().decode(b).trim()),c=>c.charCodeAt(0))}
+  catch{d=await bytes('https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz')}
+  save('eng',d);return d;
+}
+let ocrPage=0;
+function getOcr(){
+  return ocr??=(async()=>{
+    busy('Đang chuẩn bị nhận dạng chữ…');
+    if(!window.Tesseract)await script('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    const data=await english();
+    // The library passes the data itself as the language name when it starts, so put the name back.
+    const boot=URL.createObjectURL(new Blob([`addEventListener('message',e=>{if(e.data.action==='initialize')e.data.payload.langs='eng'});importScripts('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js')`],{type:'text/javascript'}));
+    return Tesseract.createWorker([{code:'eng',data}],1,{workerPath:boot,workerBlobURL:false,corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',cacheMethod:'none',
+      logger:m=>{if(m.status==='recognizing text'&&ocrPage===cur)busy('Đang nhận dạng chữ trang '+cur+'…',m.progress)}});
+  })().catch(e=>{ocr=null;throw e});
+}
+let chain=Promise.resolve();
+function recognise(cv,n){
+  const job=chain.then(async()=>{
+    const w=await getOcr();ocrPage=n;
+    const{data}=await w.recognize(cv);const out=[];let p=0;
+    for(const b of data.blocks||[])for(const q of b.paragraphs){p++;for(const l of q.lines)for(const o of l.words){
+      if(o.confidence<25||!/[\p{L}\d]/u.test(o.text))continue;const k=o.bbox;
+      out.push({t:o.text,x:k.x0/cv.width,y:l.bbox.y0/cv.height,w:(k.x1-k.x0)/cv.width,h:(l.bbox.y1-l.bbox.y0)/cv.height,p})}}
+    return out;
+  });
+  chain=job.catch(()=>{});return job;
+}
+
+// ---------- book ----------
+let book={n:1,id:'sample'},cur=1,P={words:[],sents:[]},cache=new Map(),gen=0;
+const SAMPLE=[['h','Down the Rabbit-Hole'],['p','Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do. Once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice, “without pictures or conversations?”'],['p','So she was considering in her own mind, as well as she could, for the hot day made her feel very sleepy and stupid, whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.'],['p','There was nothing so very remarkable in that. But when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet.']];
+function sample(){
+  const cv=document.createElement('canvas');cv.width=1200;cv.height=1500;const c=cv.getContext('2d'),words=[];
+  c.fillStyle='#fffdf8';c.fillRect(0,0,1200,1500);c.fillStyle='#1c1416';let y=170,p=0;
+  for(const[k,s]of SAMPLE){
+    const f=k==='h'?64:41,lh=f*1.5;c.font=(k==='h'?'600 ':'')+f+'px Georgia,"Times New Roman",serif';let x=k==='h'?110:160;p++;
+    for(const t of s.split(' ')){const w=c.measureText(t).width;if(x+w>1090){x=110;y+=lh}c.fillText(t,x,y);words.push({t,x:x/1200,y:(y-f*.85)/1500,w:w/1200,h:f*1.15/1500,p});x+=w+c.measureText(' ').width}
+    y+=lh+(k==='h'?40:14);
+  }
+  return{cv,words};
+}
+async function draw(n){
+  if(book.id==='sample')return sample();
+  let cv=document.createElement('canvas');
+  if(book.img){const i=book.img,s=Math.min(1,2200/Math.max(i.naturalWidth,1));cv.width=i.naturalWidth*s;cv.height=i.naturalHeight*s;cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);return{cv}}
+  const pg=await book.pdf.getPage(n),v=pg.getViewport({scale:1}),s=Math.min(1900/v.width,Math.sqrt(9e6/(v.width*v.height))),vp=pg.getViewport({scale:s});
+  cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+  await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+  const words=fromText(await pg.getTextContent(),vp);
+  return{cv,words:words.length>8?words:null};
+}
+function getPage(n,force){
+  if(force)cache.delete(n);
+  if(cache.has(n))return cache.get(n);
+  const B=book,o={};
+  o.pic=draw(n);
+  o.words=o.pic.then(async r=>{
+    const key='ocr.'+B.id+'.'+n,old=!force&&await load(key);
+    if(old)return old;
+    if(r.words&&!force)return r.words;
+    if(book!==B)return[];
+    const w=await recognise(r.cv,n);save(key,w);return w;
+  });
+  o.words.catch(()=>cache.delete(n));
+  cache.set(n,o);
+  for(const k of cache.keys())if(cache.size>4&&k!==cur&&k!==n){const q=cache.get(k);cache.delete(k);Promise.allSettled([q.pic,q.words]).then(([a])=>{if(a.value&&!a.value.cv.isConnected)a.value.cv.width=0})}
+  return o;
+}
+async function show(n,force){
+  stop();n=Math.max(1,Math.min(book.n,n||1));cur=n;const g=++gen;
+  $('page').value=n;$('total').textContent='/ '+book.n;$('prev').disabled=n<2;$('next').disabled=n>=book.n;
+  P={words:[],sents:[]};marks.textContent='';busy('Đang mở trang '+n+'…');
+  try{
+    const o=getPage(n,force),{cv}=await o.pic;if(g!==gen)return false;
+    sheet.querySelector('canvas')?.remove();sheet.prepend(cv);$('view').scrollTop=0;
+    const words=await o.words;if(g!==gen)return false;
+    P={words,sents:sentences(words),at:0};busy();
+    if(!words.length)say('Không tìm thấy chữ tiếng Anh trên trang này.');
+    if(book.id!=='sample')store.set('last',{id:book.id,page:n});
+    return true;
+  }catch(e){if(g===gen){busy();say('Không đọc được trang này. '+(e.message||e))}return false}
+}
+async function openFile(f,page=1,keep=true){
+  stop();busy('Đang mở sách…');
+  try{
+    const b={id:f.name+'.'+f.size,name:f.name};
+    if(f.type.startsWith('image/')){const i=new Image();i.src=URL.createObjectURL(f);await i.decode();b.img=i;b.n=1}
+    else{
+      if(!window.pdfjsLib)throw Error('Chưa tải được bộ đọc PDF. Kiểm tra mạng rồi mở lại trang.');
+      b.pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;b.n=b.pdf.numPages}
+    book=b;cache.clear();$('name').textContent=f.name;
+    say('Chạm một từ để nghe từ đó. Chạm hai lần để nghe cả câu.');
+    if(keep)save('book',f);
+    const l=store.get('last');await show(l?.id===b.id?l.page:page);
+  }catch(e){busy();say(e.name==='PasswordException'?'PDF này có mật khẩu, hãy bỏ mật khẩu rồi mở lại.':'Không mở được file này. '+(e.message||e))}
+}
+
+// ---------- voices ----------
+let tts=null,token=0,playing=false,utter;const audio=new Audio();
+const GV=['Kore','Puck','Charon','Zephyr','Aoede','Leda','Orus','Fenrir'],CV={buttery:'Buttery',airy:'Airy',glassy:'Glassy',rounded:'Rounded'};
+function listVoices(){
+  const en=(synth?.getVoices()||[]).filter(v=>/^en/i.test(v.lang)).sort((a,b)=>/en.US/i.test(b.lang)-/en.US/i.test(a.lang));
+  for(const[id,def]of[['vs',tts?'claude:':'device:'],['vw','device:']]){
+    const s=$(id),want=store.get(id,def);s.textContent='';
+    const grp=(l,a)=>{if(!a.length)return;const g=document.createElement('optgroup');g.label=l;for(const[v,t]of a)g.append(new Option(t,v));s.append(g)};
+    if(tts)grp('Giọng AI của Claude',[['claude:','Mặc định'],...Object.entries(CV).map(([k,v])=>['claude:'+k,v])]);
+    if(!inClaude)grp('Gemini (cần API key)',GV.map(v=>['gemini:'+v,v]));
+    grp('Giọng trên máy',[['device:','Mặc định (tiếng Anh)'],...en.map(v=>['device:'+v.voiceURI,v.name+' ('+v.lang+')'])]);
+    s.value=[...s.options].some(o=>o.value===want)?want:def;
+  }
+}
+const rate=()=>+$('rate').value;
+function device(text,uri,onword){
+  return new Promise((ok,no)=>{
+    if(!synth)return no(Error('Trình duyệt này không có giọng đọc.'));
+    const u=utter=new SpeechSynthesisUtterance(text),v=synth.getVoices();
+    const pick=v.find(x=>x.voiceURI===uri)||v.find(x=>/^en.US/i.test(x.lang)&&x.default)||v.find(x=>/^en.US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang));
+    if(pick)u.voice=pick;u.lang=pick?.lang||'en-US';u.rate=rate();
+    u.onend=()=>ok();u.onerror=e=>/cancel|interrupt/.test(e.error)?ok():no(Error('Giọng trên máy báo lỗi: '+e.error));
+    u.onboundary=e=>{if(e.name!=='sentence')onword?.(e.charIndex)};
+    synth.speak(u);
+  });
+}
+async function gemini(text,voice,t){
+  const key=store.get('gkey','');if(!key)throw Error('Chưa có Gemini API key. Bấm nút Giọng để dán key.');
+  const model=$('gmodel').value,id='snd.'+model+'.'+voice+'.'+text;let blob=await load(id);
+  if(!blob){
+    say('Đang tạo giọng đọc…');
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
+      body:JSON.stringify({model,input:[{type:'user_input',content:[{type:'text',text,annotations:[{type:'speech_metadata',style:'clear, natural audiobook narration'}]}]}],response_format:{type:'audio'},generation_config:{speech_config:[{voice}]}})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw Error('Gemini báo lỗi '+r.status+': '+(j.error?.message||'').slice(0,160));
+    const a=(j.steps||[]).filter(s=>s.type==='model_output').flatMap(s=>s.content||[]).filter(c=>c.type==='audio').pop();
+    if(!a?.data)throw Error('Gemini không trả về âm thanh.');
+    blob=new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))],{type:'audio/wav'});save(id,blob);
+  }
+  if(t!==token)return;say(text);
+  await new Promise((ok,no)=>{const u=URL.createObjectURL(blob);audio.src=u;audio.playbackRate=rate();
+    const end=()=>{URL.revokeObjectURL(u);ok()};audio.onended=audio.onpause=end;audio.onerror=()=>no(Error('Không phát được âm thanh.'));audio.play().catch(no)});
+}
+async function voice(text,sel,t,onword){
+  const k=sel.indexOf(':'),kind=sel.slice(0,k),v=sel.slice(k+1);
+  try{
+    if(kind==='claude'&&tts){
+      const parts=text.match(/.{1,1900}(\s|$)/gs)||[text];
+      for(const s of parts){if(t!==token)return;await tts.speak(s,{rate:rate(),...(v&&{voice:v})})}
+      return;
+    }
+    if(kind==='gemini')return await gemini(text,v,t);
+  }catch(e){
+    if(t!==token)return;
+    $('note').textContent='Đã chuyển tạm sang giọng trên máy. '+(kind==='claude'?({rate_limited:'Giọng Claude đang giới hạn lượt, chờ một chút rồi thử lại.',not_granted:'Giọng Claude đang bị tắt.'}[e.code]||'Giọng Claude chưa phát được.'):(e.message==='Failed to fetch'||e.message==='Load failed'?'Không kết nối được Gemini.':e.message));
+    $('set').hidden=false;$('gear').setAttribute('aria-expanded','true');say(text);
+  }
+  return device(text,kind==='device'?v:'',onword);
+}
+function stop(){token++;playing=false;$('play').textContent='Đọc tiếp';try{synth?.cancel()}catch{}audio.pause();tts?.stop?.()}
+
+// ---------- highlight ----------
+function mark(ids,hot){
+  marks.textContent='';let run=null;
+  const put=(r,c)=>{const i=document.createElement('i');i.className=c;i.style.cssText=`left:${r.x*100-.2}%;top:${r.y*100}%;width:${r.w*100+.4}%;height:${r.h*100}%`;marks.append(i);return i};
+  for(const k of ids){const w=P.words[k];
+    if(run&&Math.abs(run.y-w.y)<w.h*.5&&w.x>run.x){run.w=w.x+w.w-run.x;run.h=Math.max(run.h,w.h)}else{if(run)put(run,'');run={...w}}}
+  if(run)put(run,'');
+  for(const k of hot||[])put(P.words[k],'w');
+}
+function follow(){const i=marks.firstChild;if(!i)return;const a=i.getBoundingClientRect(),v=$('view').getBoundingClientRect();if(a.top<v.top+20||a.bottom>v.bottom-60)$('view').scrollBy({top:a.top-v.top-v.height*.3,behavior:'smooth'})}
+
+// ---------- reading ----------
+async function readWord(i){
+  stop();const t=token,a=split(P.words,i)?[i,i+1]:i&&split(P.words,i-1)?[i-1,i]:[i];
+  const text=speech(P.words,a).text.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu,'')||P.words[i].t;
+  P.at=P.sents.findIndex(s=>s.includes(i));mark([],a);say(text);
+  try{await voice(text,$('vw').value,t)}catch(e){if(t===token)say(e.message)}
+}
+async function oneSentence(k,t){
+  P.at=k;const ids=P.sents[k],{text,map}=speech(P.words,ids);mark(ids);follow();say(text);
+  await voice(text,$('vs').value,t,c=>{if(t!==token)return;let h=map[0][1];for(const[s,i]of map)if(s<=c)h=i;mark(ids,[h])});
+}
+async function readSentence(k){stop();const t=token;try{await oneSentence(k,t)}catch(e){if(t===token)say(e.message)}}
+async function playFrom(k){
+  stop();let t=token;playing=true;$('play').textContent='Dừng';
+  try{
+    for(;;){
+      if(k>=P.sents.length){
+        if(cur>=book.n)break;
+        const ok=await show(cur+1);if(!ok)return;t=token;playing=true;$('play').textContent='Dừng';k=0;if(!P.sents.length)continue;
+      }
+      if(cur<book.n&&k>=P.sents.length-4)getPage(cur+1);
+      await oneSentence(k,t);if(t!==token)return;k++;
+    }
+  }catch(e){if(t===token)say(e.message)}
+  if(t===token)stop();
+}
+
+// ---------- touch ----------
+let lastTap=0,lastWord=-1,wait;
+function hit(e){
+  const r=sheet.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,asp=r.height/r.width;let best=-1,bd=1e9;
+  P.words.forEach((w,i)=>{const dx=Math.max(w.x-x,0,x-w.x-w.w),dy=Math.max(w.y-y,0,y-w.y-w.h)*asp,d=Math.hypot(dx,dy);if(d<bd){bd=d;best=i}});
+  return bd<Math.max(.012,14/r.width)?best:-1;
+}
+const sentOf=i=>P.sents.findIndex(s=>s.includes(i));
+sheet.addEventListener('click',e=>{
+  clearTimeout(wait);const i=hit(e);if(i<0){stop();return}
+  const now=e.timeStamp,twice=now-lastTap<360&&sentOf(i)===sentOf(lastWord);lastTap=twice?0:now;lastWord=i;
+  if(twice)return void readSentence(sentOf(i));
+  if($('ms').getAttribute('aria-pressed')==='true')return void readSentence(sentOf(i));
+  if($('vw').value.startsWith('device'))readWord(i);
+  else{stop();mark([],[i]);wait=setTimeout(()=>readWord(i),300)}
+});
+sheet.addEventListener('dblclick',e=>e.preventDefault());
+document.addEventListener('pointerup',()=>{ // iOS only allows sound that a touch has unlocked
+  audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';audio.play().catch(()=>{});
+},{once:true});
+
+// ---------- controls ----------
+$('open').onchange=e=>{const f=e.target.files[0];if(f)openFile(f);e.target.value=''};
+$('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
+$('page').onchange=e=>show(parseInt(e.target.value,10)||cur);
+$('play').onclick=()=>playing?stop():P.sents.length&&playFrom(Math.max(0,P.at||0));
+const step=d=>{if(!P.sents.length)return;const was=playing,k=Math.max(0,Math.min(P.sents.length-1,(P.at||0)+d));was?playFrom(k):readSentence(k)};
+$('back').onclick=()=>step(-1);$('fwd').onclick=()=>step(1);
+const mode=m=>{$('mw').setAttribute('aria-pressed',m==='w');$('ms').setAttribute('aria-pressed',m==='s');store.set('mode',m)};
+$('mw').onclick=()=>mode('w');$('ms').onclick=()=>mode('s');mode(store.get('mode','w'));
+$('gear').onclick=()=>{const h=$('set').hidden=!$('set').hidden;$('gear').setAttribute('aria-expanded',!h)};
+$('reocr').onclick=()=>book.id==='sample'?say('Hãy mở một cuốn sách trước.'):show(cur,true);
+for(const i of['vs','vw','rate','zoom','gmodel']){const s=store.get(i);if(s&&i[0]!=='v')$(i).value=s;$(i).addEventListener('change',()=>{store.set(i,$(i).value);if(i==='zoom')zoom()})}
+const zoom=()=>{const z=+$('zoom').value;sheet.style.width=z*100+'%';sheet.style.maxWidth=760*z+'px'};zoom();
+if(inClaude){document.querySelectorAll('.api').forEach(e=>e.remove());$('note').textContent='Sách nằm trên máy bạn, không tải lên đâu. Giọng Claude gửi câu cần đọc đến Claude để tạo tiếng.'}
+else{$('gkey').value=store.get('gkey','');$('gkey').onchange=e=>store.set('gkey',e.target.value.trim());$('note').textContent='Key chỉ lưu trong trình duyệt này. Câu đã tạo được lưu lại, nghe lại không tốn thêm phí.'}
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;if(e.key===' '){e.preventDefault();$('play').click()}else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1)});
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+listVoices();synth?.addEventListener?.('voiceschanged',listVoices);
+if(inClaude)window.claude.use('tts').then(t=>{if(t){tts=t;listVoices()}}).catch(()=>{});
+show(1).then(async()=>{const f=await load('book');if(f&&book.id==='sample')openFile(f,1,false)});
+}
+</script></body></html>
