@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Chạm để nghe</title>
-<meta name="claude:search" content="Trình đọc sách tiếng Anh: mở PDF, PDF scan hoặc ảnh trang sách rồi chạm vào một từ để nghe từ đó, chạm hai lần để nghe cả câu. Có đọc liên tục, tô sáng câu đang đọc, tự nhận dạng chữ (OCR) và chọn giọng. Trang sách trắng trên nền đỏ bìa vải. Tap-to-read, read aloud, text to speech PDF reader, giống Voice Dream.">
+<meta name="claude:search" content="Trình đọc sách tiếng Anh: mở PDF, PDF scan hoặc ảnh trang sách rồi chạm vào một từ để nghe từ đó, chạm hai lần để nghe cả câu, nhấn giữ rồi kéo để nghe đoạn được chọn. Có đọc liên tục, tô sáng câu đang đọc, tự nhận dạng chữ (OCR) và chọn giọng. Trang sách trắng trên nền đỏ bìa vải. Tap-to-read, read aloud, text to speech PDF reader, giống Voice Dream.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&display=swap">
@@ -30,6 +30,7 @@ h1{font-size:16px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hi
 </style>
 <header>
 <label class="file">Mở sách<input id="open" type="file" accept="application/pdf,.pdf,image/*"></label>
+<button id="gear" aria-expanded="false" aria-controls="set">Giọng</button>
 <h1 id="name">Trang mẫu: Alice in Wonderland (1865)</h1>
 <div class="pg"><button id="prev" aria-label="Trang trước">‹</button><input id="page" inputmode="numeric" aria-label="Số trang" value="1"><span id="total">/ 1</span><button id="next" aria-label="Trang sau">›</button></div>
 </header>
@@ -45,12 +46,12 @@ main{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}
 <main id="view"><div id="busy" hidden role="status"><span id="busyt"></span><progress id="bar" max="1"></progress></div>
 <div id="sheet"><div id="marks"></div></div></main>
 <style>
+#selbar{margin-bottom:8px}
 #cap{margin:0 0 8px;min-height:3em;max-height:4.5em;overflow:auto;max-width:70ch}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{border:0;border-radius:0}.seg [aria-pressed=true]{background:#8a2433;color:#fff}
 #play{background:var(--hot);color:#241317;border-color:var(--hot);font-weight:600;min-width:104px}
-#gear{margin-left:auto}
 @media(max-width:430px){.row{gap:4px}.row button{padding:0 6px}#play{min-width:86px}}
 #set{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;max-height:44vh;overflow:auto}
 #set label{display:grid;gap:3px;font-size:14px;color:var(--soft)}
@@ -58,11 +59,11 @@ main{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}
 #set p{margin:0;font-size:14px;color:var(--soft);grid-column:1/-1}
 </style>
 <footer>
-<p id="cap">Chạm một từ để nghe từ đó. Chạm hai lần để nghe cả câu.</p>
+<div class="row" id="selbar" hidden><button id="again">Nghe lại đoạn</button><button id="clear">Bỏ chọn</button></div>
+<p id="cap">Chạm một từ để nghe từ đó. Chạm hai lần để nghe cả câu. Nhấn giữ rồi kéo để nghe một đoạn.</p>
 <div class="row">
 <button id="back" aria-label="Câu trước">«</button><button id="play">Đọc tiếp</button><button id="fwd" aria-label="Câu sau">»</button>
-<div class="seg" role="group" aria-label="Một chạm đọc"><button id="mw" aria-pressed="true">Từ</button><button id="ms" aria-pressed="false">Câu</button></div>
-<button id="gear" aria-expanded="false" aria-controls="set">Giọng</button>
+<div class="seg" role="group" aria-label="Một chạm đọc"><button id="mw" aria-pressed="true">Từ</button><button id="ms" aria-pressed="false">Câu</button><button id="mr" aria-pressed="false">Đoạn</button></div>
 </div>
 <div id="set" hidden>
 <label>Giọng đọc câu<select id="vs"></select></label>
@@ -219,7 +220,7 @@ function getPage(n,force){
 async function show(n,force){
   stop();n=Math.max(1,Math.min(book.n,n||1));cur=n;const g=++gen;
   $('page').value=n;$('total').textContent='/ '+book.n;$('prev').disabled=n<2;$('next').disabled=n>=book.n;
-  P={words:[],sents:[]};marks.textContent='';busy('Đang mở trang '+n+'…');
+  unselect();P={words:[],sents:[]};busy('Đang mở trang '+n+'…');
   try{
     const o=getPage(n,force),{cv}=await o.pic;if(g!==gen)return false;
     sheet.querySelector('canvas')?.remove();sheet.prepend(cv);$('view').scrollTop=0;
@@ -239,7 +240,7 @@ async function openFile(f,page=1,keep=true){
       if(!window.pdfjsLib)throw Error('Chưa tải được bộ đọc PDF. Kiểm tra mạng rồi mở lại trang.');
       b.pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;b.n=b.pdf.numPages}
     book=b;cache.clear();$('name').textContent=f.name;
-    say('Chạm một từ để nghe từ đó. Chạm hai lần để nghe cả câu.');
+    say('Chạm một từ để nghe từ đó. Chạm hai lần để nghe cả câu. Nhấn giữ rồi kéo để nghe một đoạn.');
     if(keep)save('book',f);
     const l=store.get('last');await show(l?.id===b.id?l.page:page);
   }catch(e){busy();say(e.name==='PasswordException'?'PDF này có mật khẩu, hãy bỏ mật khẩu rồi mở lại.':'Không mở được file này. '+(e.message||e))}
@@ -265,7 +266,7 @@ function device(text,uri,onword){
     if(!synth)return no(Error('Trình duyệt này không có giọng đọc.'));
     const u=utter=new SpeechSynthesisUtterance(text),v=synth.getVoices();
     const pick=v.find(x=>x.voiceURI===uri)||v.find(x=>/^en.US/i.test(x.lang)&&x.default)||v.find(x=>/^en.US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang));
-    if(pick)u.voice=pick;u.lang=pick?.lang||'en-US';u.rate=rate();
+    if(uri&&pick)u.voice=pick;u.lang=pick?.lang||'en-US';u.rate=rate();
     u.onend=()=>ok();u.onerror=e=>/cancel|interrupt/.test(e.error)?ok():no(Error('Giọng trên máy báo lỗi: '+e.error));
     u.onboundary=e=>{if(e.name!=='sentence')onword?.(e.charIndex)};
     synth.speak(u);
@@ -344,6 +345,53 @@ async function playFrom(k){
   if(t===token)stop();
 }
 
+// ---------- selected passage ----------
+let sel=null,from=-1; // sel: [first word, last word]; from: first word tapped in Đoạn mode
+const span=([a,b])=>Array.from({length:b-a+1},(_,i)=>a+i);
+function unselect(){sel=null;from=-1;marks.textContent='';$('selbar').hidden=true}
+async function readRange(){
+  if(!sel)return;stop();const t=token,ids=span(sel);playing=true;$('play').textContent='Dừng';$('selbar').hidden=false;mark(ids);
+  try{
+    for(let k=0;k<P.sents.length;k++){
+      const part=P.sents[k].filter(i=>i>=ids[0]&&i<=ids[ids.length-1]);if(!part.length)continue;
+      P.at=k;const{text,map}=speech(P.words,part);mark(ids);say(text);
+      await voice(text,$('vs').value,t,c=>{if(t!==token)return;let h=map[0][1];for(const[s,i]of map)if(s<=c)h=i;mark(ids,[h])});
+      if(t!==token)return;
+    }
+  }catch(e){if(t===token)say(e.message)}
+  if(t===token){stop();mark(ids)}
+}
+function choose(a,b){sel=a<b?[a,b]:[b,a];from=-1;readRange()}
+$('again').onclick=()=>readRange();
+$('clear').onclick=()=>{stop();unselect();say('Đã bỏ chọn.')};
+
+// press and drag: hold first on a touch screen (so a plain swipe still scrolls), drag at once with a mouse
+let drag=null,hold,quiet=0;
+const startDrag=i=>{stop();unselect();drag=[i,i];mark([i]);say('Kéo đến từ cuối rồi thả tay.')};
+const moveDrag=e=>{const i=hit(e);if(i>=0&&i!==drag[1]){drag[1]=i;mark(span([Math.min(...drag),Math.max(...drag)]))}};
+const endDrag=()=>{const[a,b]=drag;drag=null;quiet=Date.now();choose(a,b)};
+let t0;
+sheet.addEventListener('touchstart',e=>{
+  clearTimeout(hold);if(e.touches.length>1){if(drag){drag=null;unselect()}return}
+  t0={clientX:e.touches[0].clientX,clientY:e.touches[0].clientY};
+  hold=setTimeout(()=>{const i=hit(t0);if(i>=0)startDrag(i)},420);
+},{passive:true});
+sheet.addEventListener('touchmove',e=>{
+  const q=e.touches[0];if(drag){e.preventDefault();moveDrag(q)}
+  else if(Math.hypot(q.clientX-t0.clientX,q.clientY-t0.clientY)>10)clearTimeout(hold);
+},{passive:false});
+sheet.addEventListener('touchend',e=>{clearTimeout(hold);if(drag){e.preventDefault();endDrag()}});
+sheet.addEventListener('touchcancel',()=>{clearTimeout(hold);if(drag){drag=null;unselect()}});
+sheet.addEventListener('contextmenu',e=>{if(drag)e.preventDefault()});
+let m0=null;
+sheet.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)m0={clientX:e.clientX,clientY:e.clientY}});
+addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||!m0)return;
+  if(!drag&&Math.hypot(e.clientX-m0.clientX,e.clientY-m0.clientY)>8){const i=hit(m0);if(i>=0)startDrag(i);else m0=null}
+  if(drag)moveDrag(e);
+});
+addEventListener('pointerup',e=>{if(e.pointerType==='mouse'){m0=null;if(drag)endDrag()}});
+
 // ---------- touch ----------
 let lastTap=0,lastWord=-1,wait;
 function hit(e){
@@ -353,7 +401,13 @@ function hit(e){
 }
 const sentOf=i=>P.sents.findIndex(s=>s.includes(i));
 sheet.addEventListener('click',e=>{
+  if(Date.now()-quiet<400)return; // the click that ends a drag
   clearTimeout(wait);const i=hit(e);if(i<0){stop();return}
+  if($('mr').getAttribute('aria-pressed')==='true'){
+    if(from<0){stop();unselect();from=i;mark([],[i]);say('Đã chọn từ đầu. Chạm vào từ cuối của đoạn.')}else choose(from,i);
+    return;
+  }
+  sel=null;$('selbar').hidden=true;
   const now=e.timeStamp,twice=now-lastTap<360&&sentOf(i)===sentOf(lastWord);lastTap=twice?0:now;lastWord=i;
   if(twice)return void readSentence(sentOf(i));
   if($('ms').getAttribute('aria-pressed')==='true')return void readSentence(sentOf(i));
@@ -369,11 +423,11 @@ document.addEventListener('pointerup',()=>{ // iOS only allows sound that a touc
 $('open').onchange=e=>{const f=e.target.files[0];if(f)openFile(f);e.target.value=''};
 $('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
 $('page').onchange=e=>show(parseInt(e.target.value,10)||cur);
-$('play').onclick=()=>playing?stop():P.sents.length&&playFrom(Math.max(0,P.at||0));
-const step=d=>{if(!P.sents.length)return;const was=playing,k=Math.max(0,Math.min(P.sents.length-1,(P.at||0)+d));was?playFrom(k):readSentence(k)};
+$('play').onclick=()=>playing?stop():P.sents.length&&(sel=null,$('selbar').hidden=true,playFrom(Math.max(0,P.at||0)));
+const step=d=>{if(!P.sents.length)return;sel=null;$('selbar').hidden=true;const was=playing,k=Math.max(0,Math.min(P.sents.length-1,(P.at||0)+d));was?playFrom(k):readSentence(k)};
 $('back').onclick=()=>step(-1);$('fwd').onclick=()=>step(1);
-const mode=m=>{$('mw').setAttribute('aria-pressed',m==='w');$('ms').setAttribute('aria-pressed',m==='s');store.set('mode',m)};
-$('mw').onclick=()=>mode('w');$('ms').onclick=()=>mode('s');mode(store.get('mode','w'));
+const mode=m=>{for(const k of['w','s','r'])$('m'+k).setAttribute('aria-pressed',m===k);from=-1;store.set('mode',m)};
+$('mw').onclick=()=>mode('w');$('ms').onclick=()=>mode('s');$('mr').onclick=()=>{mode('r');say('Chạm từ đầu, rồi chạm từ cuối của đoạn.')};mode(store.get('mode','w'));
 $('gear').onclick=()=>{const h=$('set').hidden=!$('set').hidden;$('gear').setAttribute('aria-expanded',!h)};
 $('reocr').onclick=()=>book.id==='sample'?say('Hãy mở một cuốn sách trước.'):show(cur,true);
 for(const i of['vs','vw','rate','zoom','gmodel']){const s=store.get(i);if(s&&i[0]!=='v')$(i).value=s;$(i).addEventListener('change',()=>{store.set(i,$(i).value);if(i==='zoom')zoom()})}
