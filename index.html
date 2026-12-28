@@ -29,6 +29,11 @@ h1{font-size:16px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hi
 header{flex-wrap:wrap}
 #jump{order:4;flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
 #to{width:80px;height:44px;text-align:center;border:1px solid var(--line);border-radius:8px;background:none;font-size:16px}
+#from{order:4;flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+#from p{flex:1 0 100%;margin:0;font-size:14px}
+#dcfg{flex:1 0 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+#dcfg label{display:grid;gap:3px;font-size:14px;color:var(--soft)}
+#dcfg input{height:44px;font-size:16px;color:var(--ink);background:var(--bar);border:1px solid var(--line);border-radius:8px;padding:0 8px;width:100%}
 #go{background:var(--hot);color:#241317;border-color:var(--hot);font-weight:600}
 #slide{flex:1 1 220px;height:44px;margin:0;accent-color:#8a2433}
 #jmsg{flex:1 0 100%;margin:0;font-size:14px}
@@ -36,7 +41,7 @@ header{flex-wrap:wrap}
 @media(max-width:560px){h1{order:3;flex:1 0 100%;font-size:14px}.pg{margin-left:auto}}
 </style>
 <header>
-<label class="file">Mở sách<input id="open" type="file" accept="application/pdf,.pdf,image/*"></label>
+<button id="src" class="file" aria-expanded="false" aria-controls="from">Mở sách</button>
 <button id="gear" aria-expanded="false" aria-controls="set">Giọng</button>
 <h1 id="name">Trang mẫu: Alice in Wonderland (1865)</h1>
 <div class="pg"><button id="prev" aria-label="Trang trước">‹</button><button id="page" aria-expanded="false" aria-controls="jump" aria-label="Đến trang khác">1 / 1</button><button id="next" aria-label="Trang sau">›</button></div>
@@ -45,6 +50,15 @@ header{flex-wrap:wrap}
 <input id="slide" type="range" min="1" max="1" aria-label="Kéo để chọn trang">
 <p id="jmsg" role="status" hidden></p>
 </form>
+<div id="from" hidden>
+<label class="file" id="local"><span>Từ máy này</span><input id="open" type="file" accept="application/pdf,.pdf,image/*"></label>
+<button id="drive">Google Drive</button><button id="dset" aria-expanded="false" aria-controls="dcfg">Cài đặt Drive</button>
+<p id="dmsg" role="status" hidden></p>
+<div id="dcfg" hidden>
+<label>Client ID<input id="gcid" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="….apps.googleusercontent.com"></label>
+<label>API key của Google Picker<input id="gpkey" type="password" autocomplete="off" placeholder="AIza…"></label>
+</div>
+</div>
 </header>
 <style>
 main{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}
@@ -286,6 +300,55 @@ async function openFile(f,page=1,keep=true){
     const l=store.get('last');await show(l?.id===b.id?l.page:page);
   }catch(e){busy();say(e.name==='PasswordException'?'PDF này có mật khẩu, hãy bỏ mật khẩu rồi mở lại.':'Không mở được file này. '+(e.message||e))}
 }
+
+// ---------- Google Drive ----------
+// Google signs in only on https or localhost. The app number it asks for is the first part of the client ID.
+const dsay=t=>{$('dmsg').textContent=t;$('dmsg').hidden=!t};
+const dsafe=location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+let dlib,dready=false,dtoken=null,djob=0;
+const panel=open=>{if(inClaude)return;$('from').hidden=!open;$('src').setAttribute('aria-expanded',open);if(open){jump(false);dprep()}};
+function dprep(){ // load Google's scripts ahead, so that the sign-in window opens straight from the tap
+  if(inClaude||!dsafe||!store.get('gcid','')||!store.get('gpkey',''))return;
+  $('drive').disabled=!dready;
+  dlib??=Promise.all([script('https://accounts.google.com/gsi/client'),script('https://apis.google.com/js/api.js')])
+    .then(()=>new Promise((ok,no)=>gapi.load('picker',{callback:ok,onerror:no})))
+    .then(()=>{dready=true;$('drive').disabled=false})
+    .catch(()=>{dlib=null;$('drive').disabled=false;dsay('Không tải được Google Drive. Kiểm tra mạng rồi bấm Google Drive để thử lại.')});
+}
+function openDrive(){
+  dsay('');
+  if(!dsafe)return dsay('Google chỉ cho đăng nhập trên trang https hoặc localhost, không cho địa chỉ này. Hãy mở bản GitHub Pages, hoặc bấm Từ máy này rồi chọn Google Drive trong ứng dụng Tệp.');
+  if(!store.get('gcid','')||!store.get('gpkey','')){dcfg(true);return dsay('Nhập Client ID và API key một lần, rồi bấm Google Drive lại.')}
+  if(!dready)return dprep();
+  if(dtoken&&dtoken.until>Date.now())return pickDrive();
+  google.accounts.oauth2.initTokenClient({client_id:store.get('gcid',''),scope:'https://www.googleapis.com/auth/drive.file',
+    callback:a=>{
+      if(a.error)return dsay(a.error==='access_denied'?'Google từ chối quyền. Kiểm tra email của bạn đã có trong Test users.':'Google báo lỗi: '+(a.error_description||a.error));
+      dtoken={t:a.access_token,until:Date.now()+(a.expires_in-120)*1000};pickDrive();
+    },
+    error_callback:e=>dsay(e.type==='popup_failed_to_open'?'Safari đã chặn cửa sổ đăng nhập. Cho phép cửa sổ bật lên rồi bấm lại.':'Chưa đăng nhập xong. Bấm Google Drive để thử lại.')
+  }).requestAccessToken({prompt:''});
+}
+function pickDrive(){
+  const G=google.picker,v=new G.DocsView(G.ViewId.DOCS).setMimeTypes('application/pdf,image/jpeg,image/png').setIncludeFolders(true).setSelectFolderEnabled(false).setMode(G.DocsViewMode.LIST);
+  new G.PickerBuilder().addView(v).setOAuthToken(dtoken.t).setDeveloperKey(store.get('gpkey','')).setAppId(store.get('gcid','').split('-')[0]).setLocale('vi')
+    .setCallback(d=>{if(d.action===G.Action.PICKED&&d.docs?.[0])fetchDrive(d.docs[0])}).build().setVisible(true);
+}
+async function fetchDrive(d){
+  const job=++djob;panel(false);stop();busy('Đang tải '+d.name+' từ Google Drive…',0);
+  try{
+    const r=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(d.id)+'?alt=media&supportsAllDrives=true',{headers:{Authorization:'Bearer '+dtoken.t}});
+    if(!r.ok){
+      if(r.status===401)dtoken=null;
+      const j=await r.json().catch(()=>({}));
+      throw Error(r.status===401?'Phiên đăng nhập đã hết hạn, hãy chọn lại sách.':'Google Drive báo lỗi '+r.status+': '+(j.error?.message||'').slice(0,160));
+    }
+    const all=[],rd=r.body.getReader(),size=+d.sizeBytes||0;let n=0;
+    for(;;){const{done,value}=await rd.read();if(job!==djob){rd.cancel();return}if(done)break;all.push(value);n+=value.length;busy('Đang tải từ Google Drive: '+(n/1e6).toFixed(1).replace('.',',')+(size?' / '+(size/1e6).toFixed(1).replace('.',','):'')+' MB',size?n/size:null)}
+    await openFile(new File(all,d.name,{type:d.mimeType}));
+  }catch(e){if(job!==djob)return;busy();panel(true);dsay(e instanceof TypeError?'Mất kết nối khi tải sách. Hãy thử lại.':e.message)}
+}
+const dcfg=open=>{$('dcfg').hidden=!open;$('dset').setAttribute('aria-expanded',open)};
 
 // ---------- voices ----------
 let tts=null,token=0,playing=false,utter;const audio=new Audio();
@@ -655,11 +718,17 @@ document.addEventListener('pointerup',()=>{ // iOS only allows sound that a touc
 },{once:true});
 
 // ---------- controls ----------
-$('open').onchange=e=>{const f=e.target.files[0];if(f)openFile(f);e.target.value=''};
+$('open').onchange=e=>{const f=e.target.files[0];if(f){djob++;panel(false);openFile(f)}e.target.value=''};
+if(inClaude){$('local').firstChild.textContent='Mở sách';$('src').replaceWith($('local'));$('from').remove()}
+else{
+  $('src').onclick=()=>panel($('from').hidden);$('drive').onclick=openDrive;$('dset').onclick=()=>dcfg($('dcfg').hidden);
+  for(const i of['gcid','gpkey']){$(i).value=store.get(i,'');$(i).onchange=e=>{store.set(i,e.target.value.trim());dtoken=null;dprep()}}
+}
 $('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
 // jump to any page: type a number or drag the slider, then Đi; "Về trang" undoes the last jump
 let jumped=0;
 const jump=open=>{
+  if(open)panel(false);
   $('jump').hidden=!open;$('page').setAttribute('aria-expanded',open);$('jmsg').hidden=true;if(!open)return;
   $('slide').max=book.n;$('to').value=$('slide').value=cur;
   $('ret').hidden=!jumped||jumped===cur;$('ret').textContent='Về trang '+jumped;
@@ -684,7 +753,7 @@ $('gear').onclick=()=>{const h=$('set').hidden=!$('set').hidden;$('gear').setAtt
 $('test').onclick=async()=>{
   stop();const t=token,n=synth?synth.getVoices():[];$('note').textContent='Đang phát thử…';diag='';let res='xong';
   try{await device('This is a sound test.',$('vs').value.startsWith('device:')?$('vs').value.slice(7):'')}catch(e){res=e.message}
-  if(t===token)$('note').textContent='Bản 6. Giọng trên máy: '+n.length+' (tiếng Anh: '+n.filter(v=>/^en/i.test(v.lang)).length+'). Kết quả: '+(diag||'không rõ')+'; '+res+'. Giọng câu: '+$('vs').value+'. Giọng từ: '+$('vw').value+'.';
+  if(t===token)$('note').textContent='Bản 7. Giọng trên máy: '+n.length+' (tiếng Anh: '+n.filter(v=>/^en/i.test(v.lang)).length+'). Kết quả: '+(diag||'không rõ')+'; '+res+'. Giọng câu: '+$('vs').value+'. Giọng từ: '+$('vw').value+'.';
 };
 $('reocr').onclick=()=>book.id==='sample'?say('Hãy mở một cuốn sách trước.'):show(cur,true);
 for(const i of['vs','vw','rate','zoom','gmodel']){const s=store.get(i);if(s&&i[0]!=='v')$(i).value=s;$(i).addEventListener('change',()=>{store.set(i,$(i).value);if(i[0]==='v')engines();if(i==='zoom')zoom()})}
