@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Chạm để nghe</title>
-<meta name="claude:search" content="Trình đọc sách tiếng Anh: mở PDF, PDF scan hoặc ảnh trang sách rồi chạm vào một từ để nghe từ đó, chạm hai lần để nghe cả câu, nhấn giữ rồi kéo để nghe đoạn được chọn. Có đọc liên tục, tô sáng câu đang đọc, tự nhận dạng chữ (OCR) và chọn giọng. Trang sách trắng trên nền đỏ bìa vải. Tap-to-read, read aloud, text to speech PDF reader, giống Voice Dream.">
+<meta name="claude:search" content="Trình đọc sách tiếng Anh: mở PDF, PDF scan hoặc ảnh trang sách rồi chạm vào một từ để nghe từ đó, chạm hai lần để nghe cả câu, nhấn giữ rồi kéo để nghe đoạn được chọn. Có nhảy đến trang bất kỳ, đọc liên tục, tô sáng câu đang đọc, tự nhận dạng chữ (OCR) và chọn giọng. Trang sách trắng trên nền đỏ bìa vải. Tap-to-read, read aloud, text to speech PDF reader, giống Voice Dream.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&display=swap">
@@ -25,14 +25,26 @@ h1{font-size:16px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hi
 .file{position:relative;background:#8a2433;color:#fff;border-color:#8a2433;font-weight:600;white-space:nowrap}
 .file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .pg{display:flex;align-items:center;gap:4px;white-space:nowrap}
-.pg input{width:52px;height:44px;text-align:center;border:1px solid var(--line);border-radius:8px;background:none;font-size:16px}
-@media(max-width:560px){header{flex-wrap:wrap}h1{order:3;flex:1 0 100%;font-size:14px}.pg{margin-left:auto}}
+#page{font-variant-numeric:tabular-nums;padding:0 10px}
+header{flex-wrap:wrap}
+#jump{order:4;flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+#to{width:80px;height:44px;text-align:center;border:1px solid var(--line);border-radius:8px;background:none;font-size:16px}
+#go{background:var(--hot);color:#241317;border-color:var(--hot);font-weight:600}
+#slide{flex:1 1 220px;height:44px;margin:0;accent-color:#8a2433}
+#jmsg{flex:1 0 100%;margin:0;font-size:14px}
+@media(max-width:430px){header{gap:6px}.pg{gap:2px}.file,#gear{padding:0 8px}.pg button,#page{padding:0 3px}}
+@media(max-width:560px){h1{order:3;flex:1 0 100%;font-size:14px}.pg{margin-left:auto}}
 </style>
 <header>
 <label class="file">Mở sách<input id="open" type="file" accept="application/pdf,.pdf,image/*"></label>
 <button id="gear" aria-expanded="false" aria-controls="set">Giọng</button>
 <h1 id="name">Trang mẫu: Alice in Wonderland (1865)</h1>
-<div class="pg"><button id="prev" aria-label="Trang trước">‹</button><input id="page" inputmode="numeric" aria-label="Số trang" value="1"><span id="total">/ 1</span><button id="next" aria-label="Trang sau">›</button></div>
+<div class="pg"><button id="prev" aria-label="Trang trước">‹</button><button id="page" aria-expanded="false" aria-controls="jump" aria-label="Đến trang khác">1 / 1</button><button id="next" aria-label="Trang sau">›</button></div>
+<form id="jump" hidden novalidate>
+<label for="to">Đến trang</label><input id="to" inputmode="numeric" autocomplete="off" enterkeyhint="go"><button id="go">Đi</button><button id="ret" type="button" hidden></button>
+<input id="slide" type="range" min="1" max="1" aria-label="Kéo để chọn trang">
+<p id="jmsg" role="status" hidden></p>
+</form>
 </header>
 <style>
 main{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}
@@ -72,6 +84,7 @@ main{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}
 <label>Cỡ trang<select id="zoom"><option value="1" selected>Vừa màn hình</option><option value="1.4">140%</option><option value="1.8">180%</option><option value="2.4">240%</option></select></label>
 <label class="api">Gemini API key<input id="gkey" type="password" autocomplete="off" placeholder="Dán key vào đây"></label>
 <label class="api">Mẫu giọng Gemini<select id="gmodel"><option value="gemini-3.8-flash-lite-tts">Flash-Lite (nhanh, rẻ)</option><option value="gemini-3.8-flash-tts">Flash (hay hơn)</option></select></label>
+<button id="test">Kiểm tra âm thanh</button>
 <button id="reocr">Nhận dạng lại chữ trang này</button>
 <p id="note"></p>
 </div>
@@ -219,7 +232,7 @@ function getPage(n,force){
 }
 async function show(n,force){
   stop();n=Math.max(1,Math.min(book.n,n||1));cur=n;const g=++gen;
-  $('page').value=n;$('total').textContent='/ '+book.n;$('prev').disabled=n<2;$('next').disabled=n>=book.n;
+  $('page').textContent=n+' / '+book.n;$('page').disabled=book.n<2;$('prev').disabled=n<2;$('next').disabled=n>=book.n;
   unselect();P={words:[],sents:[]};busy('Đang mở trang '+n+'…');
   try{
     const o=getPage(n,force),{cv}=await o.pic;if(g!==gen)return false;
@@ -239,7 +252,7 @@ async function openFile(f,page=1,keep=true){
     else{
       if(!window.pdfjsLib)throw Error('Chưa tải được bộ đọc PDF. Kiểm tra mạng rồi mở lại trang.');
       b.pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;b.n=b.pdf.numPages}
-    book=b;cache.clear();$('name').textContent=f.name;
+    book=b;cache.clear();jumped=0;jump(false);$('name').textContent=f.name;
     say('Chạm một từ để nghe từ đó. Chạm hai lần để nghe cả câu. Nhấn giữ rồi kéo để nghe một đoạn.');
     if(keep)save('book',f);
     const l=store.get('last');await show(l?.id===b.id?l.page:page);
@@ -256,20 +269,36 @@ function listVoices(){
     const grp=(l,a)=>{if(!a.length)return;const g=document.createElement('optgroup');g.label=l;for(const[v,t]of a)g.append(new Option(t,v));s.append(g)};
     if(tts)grp('Giọng AI của Claude',[['claude:','Mặc định'],...Object.entries(CV).map(([k,v])=>['claude:'+k,v])]);
     if(!inClaude)grp('Gemini (cần API key)',GV.map(v=>['gemini:'+v,v]));
-    grp('Giọng trên máy',[['device:','Mặc định (tiếng Anh)'],...en.map(v=>['device:'+v.voiceURI,v.name+' ('+v.lang+')'])]);
+    grp('Giọng trên máy',[['device:','Mặc định (tiếng Anh)'],['device:system','Để máy tự chọn (thử nghiệm)'],...en.map(v=>['device:'+v.voiceURI,v.name+' ('+v.lang+')'])]);
     s.value=[...s.options].some(o=>o.value===want)?want:def;
   }
 }
 const rate=()=>+$('rate').value;
+// Some phones accept speak() and then stay silent, so watch for the start and try once more with a named voice.
+let diag='';
 function device(text,uri,onword){
-  return new Promise((ok,no)=>{
-    if(!synth)return no(Error('Trình duyệt này không có giọng đọc.'));
-    const u=utter=new SpeechSynthesisUtterance(text),v=synth.getVoices();
-    const pick=v.find(x=>x.voiceURI===uri)||v.find(x=>/^en.US/i.test(x.lang)&&x.default)||v.find(x=>/^en.US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang));
-    if(uri&&pick)u.voice=pick;u.lang=pick?.lang||'en-US';u.rate=rate();
-    u.onend=()=>ok();u.onerror=e=>/cancel|interrupt/.test(e.error)?ok():no(Error('Giọng trên máy báo lỗi: '+e.error));
+  if(!synth)return Promise.reject(Error('Trình duyệt này không có giọng đọc.'));
+  const mine=token,all=synth.getVoices(),en=all.filter(v=>/^en/i.test(v.lang));
+  const named=en.find(v=>v.voiceURI===uri),safe=en.find(v=>/^en.US/i.test(v.lang)&&/samantha/i.test(v.name))||en.find(v=>/^en.US/i.test(v.lang)&&v.default)||en.find(v=>/^en.US/i.test(v.lang))||en[0];
+  const attempt=v=>new Promise((ok,no)=>{
+    let over=false;const u=utter=new SpeechSynthesisUtterance(text),fin=(f,x)=>{if(over)return;over=true;clearTimeout(w);f(x)};
+    if(v)u.voice=v;u.lang=v?.lang||'en-US';u.rate=rate();u.volume=1;
+    const w=setTimeout(()=>fin(no,Error('silent')),2500);
+    u.onstart=()=>{clearTimeout(w);diag='đã phát, giọng '+(v?.name||'máy tự chọn')};
+    u.onend=()=>fin(ok);
+    u.onerror=e=>mine!==token?fin(ok):fin(no,Error(e.error||'lỗi không rõ'));
     u.onboundary=e=>{if(e.name!=='sentence')onword?.(e.charIndex)};
+    if(synth.paused)synth.resume();
     synth.speak(u);
+  });
+  return attempt(uri==='system'?null:named||safe).catch(async e=>{
+    if(mine!==token)return;
+    diag=e.message;synth.cancel();await new Promise(r=>setTimeout(r,150));if(mine!==token)return;
+    await attempt(uri==='system'||named?safe:en.find(v=>v!==safe)).catch(e2=>{
+      if(mine!==token)return;
+      diag+=' / '+e2.message;
+      throw Error(all.length?'Máy không phát được tiếng ('+diag+'). Tắt chế độ im lặng, tăng âm lượng, rồi chạm lại.':'Trình duyệt này chưa có giọng đọc nào. Hãy chọn Gemini trong nút Giọng.');
+    });
   });
 }
 async function gemini(text,voice,t){
@@ -305,7 +334,7 @@ async function voice(text,sel,t,onword){
   }
   return device(text,kind==='device'?v:'',onword);
 }
-function stop(){token++;playing=false;$('play').textContent='Đọc tiếp';try{synth?.cancel()}catch{}audio.pause();tts?.stop?.()}
+function stop(){token++;playing=false;$('play').textContent='Đọc tiếp';try{if(synth?.speaking||synth?.pending)synth.cancel()}catch{}audio.pause();tts?.stop?.()}
 
 // ---------- highlight ----------
 function mark(ids,hot){
@@ -422,13 +451,35 @@ document.addEventListener('pointerup',()=>{ // iOS only allows sound that a touc
 // ---------- controls ----------
 $('open').onchange=e=>{const f=e.target.files[0];if(f)openFile(f);e.target.value=''};
 $('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
-$('page').onchange=e=>show(parseInt(e.target.value,10)||cur);
+// jump to any page: type a number or drag the slider, then Đi; "Về trang" undoes the last jump
+let jumped=0;
+const jump=open=>{
+  $('jump').hidden=!open;$('page').setAttribute('aria-expanded',open);$('jmsg').hidden=true;if(!open)return;
+  $('slide').max=book.n;$('to').value=$('slide').value=cur;
+  $('ret').hidden=!jumped||jumped===cur;$('ret').textContent='Về trang '+jumped;
+  $('to').focus();$('to').select();
+};
+const goTo=n=>{if(n!==cur){jumped=cur;show(n)}$('to').blur();jump(false)};
+$('page').onclick=()=>jump($('jump').hidden);
+$('to').oninput=()=>{const n=+$('to').value;$('jmsg').hidden=true;if(n>=1&&n<=book.n)$('slide').value=n};
+$('slide').oninput=()=>{$('to').value=$('slide').value;$('jmsg').hidden=true};
+$('ret').onclick=()=>goTo(jumped);
+$('jump').onsubmit=e=>{
+  e.preventDefault();const t=$('to').value.trim(),n=+t;
+  if(/^\d+$/.test(t)&&n>=1&&n<=book.n)return goTo(n);
+  $('jmsg').textContent='Nhập số từ 1 đến '+book.n+'.';$('jmsg').hidden=false;$('to').focus();$('to').select();
+};
 $('play').onclick=()=>playing?stop():P.sents.length&&(sel=null,$('selbar').hidden=true,playFrom(Math.max(0,P.at||0)));
 const step=d=>{if(!P.sents.length)return;sel=null;$('selbar').hidden=true;const was=playing,k=Math.max(0,Math.min(P.sents.length-1,(P.at||0)+d));was?playFrom(k):readSentence(k)};
 $('back').onclick=()=>step(-1);$('fwd').onclick=()=>step(1);
 const mode=m=>{for(const k of['w','s','r'])$('m'+k).setAttribute('aria-pressed',m===k);from=-1;store.set('mode',m)};
 $('mw').onclick=()=>mode('w');$('ms').onclick=()=>mode('s');$('mr').onclick=()=>{mode('r');say('Chạm từ đầu, rồi chạm từ cuối của đoạn.')};mode(store.get('mode','w'));
 $('gear').onclick=()=>{const h=$('set').hidden=!$('set').hidden;$('gear').setAttribute('aria-expanded',!h)};
+$('test').onclick=async()=>{
+  stop();const t=token,n=synth?synth.getVoices():[];$('note').textContent='Đang phát thử…';diag='';let res='xong';
+  try{await device('This is a sound test.',$('vs').value.startsWith('device:')?$('vs').value.slice(7):'')}catch(e){res=e.message}
+  if(t===token)$('note').textContent='Bản 4. Giọng trên máy: '+n.length+' (tiếng Anh: '+n.filter(v=>/^en/i.test(v.lang)).length+'). Kết quả: '+(diag||'không rõ')+'; '+res+'. Giọng câu: '+$('vs').value+'. Giọng từ: '+$('vw').value+'.';
+};
 $('reocr').onclick=()=>book.id==='sample'?say('Hãy mở một cuốn sách trước.'):show(cur,true);
 for(const i of['vs','vw','rate','zoom','gmodel']){const s=store.get(i);if(s&&i[0]!=='v')$(i).value=s;$(i).addEventListener('change',()=>{store.set(i,$(i).value);if(i==='zoom')zoom()})}
 const zoom=()=>{const z=+$('zoom').value;sheet.style.width=z*100+'%';sheet.style.maxWidth=760*z+'px'};zoom();
