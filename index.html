@@ -65,9 +65,18 @@ main{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}
 .seg button{border:0;border-radius:0}.seg [aria-pressed=true]{background:#8a2433;color:#fff}
 #play{background:var(--hot);color:#241317;border-color:var(--hot);font-weight:600;min-width:104px}
 @media(max-width:430px){.row{gap:4px}.row button{padding:0 6px}#play{min-width:86px}}
-#set{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;max-height:44vh;overflow:auto}
+#set{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;max-height:56vh;overflow:auto}
 #set label{display:grid;gap:3px;font-size:14px;color:var(--soft)}
 #set select,#set input{height:44px;font-size:16px;color:var(--ink);background:var(--bar);border:1px solid var(--line);border-radius:8px;padding:0 8px;width:100%}
+#set fieldset{grid-column:1/-1;margin:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;align-items:end}
+#set #eng{display:block;padding:4px 10px}
+#eng label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 10px;align-items:center;min-height:52px;padding:6px 0;color:var(--ink);font-size:16px;cursor:pointer}
+#eng label+label{border-top:1px solid var(--line)}
+#set #eng input{width:22px;height:22px;margin:0;padding:0;accent-color:#8a2433}
+#eng small{display:block;font-size:13px;color:var(--soft)}
+#eng em{font-style:normal;font-size:13px;color:var(--soft);text-align:right}
+#eng .ok{color:var(--ink);font-weight:600}
+#set legend{font-size:14px;font-weight:600;padding:0 4px}
 #set p{margin:0;font-size:14px;color:var(--soft);grid-column:1/-1}
 </style>
 <footer>
@@ -78,12 +87,31 @@ main{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}
 <div class="seg" role="group" aria-label="Một chạm đọc"><button id="mw" aria-pressed="true">Từ</button><button id="ms" aria-pressed="false">Câu</button><button id="mr" aria-pressed="false">Đoạn</button></div>
 </div>
 <div id="set" hidden>
+<fieldset id="eng"><legend>Mô hình đọc câu</legend></fieldset>
+<label class="api" data-e="gemini">Gemini API key<input id="gkey" type="password" autocomplete="off" placeholder="Dán key vào đây"></label>
+<fieldset class="api" data-e="chirp"><legend>Google Cloud Chirp 3 HD</legend>
+<label>Google Cloud API key<input id="ckey" type="password" autocomplete="off" placeholder="Key đã bật Text-to-Speech API"></label>
+<p id="cmsg"></p>
+</fieldset>
+<fieldset class="api" data-e="other"><legend>API khác (key bắt đầu bằng sk)</legend>
+<label>Địa chỉ API<input id="ourl" type="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…/v1"></label>
+<label>API key<input id="okey" type="password" autocomplete="off" placeholder="sk-…"></label>
+<button id="ofind">Tìm mẫu đọc được</button>
+<label id="olistl" hidden>Mẫu tìm thấy<select id="olist"></select></label>
+<label>Tên mẫu đọc<input id="omodel" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ví dụ gemini-3.8-flash-tts"></label>
+<label>Tên giọng<input id="ovoice" list="ovoices" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ví dụ Kore"><datalist id="ovoices"></datalist></label>
+<p id="omsg" role="status">Dán địa chỉ và key, bấm Tìm mẫu đọc được, rồi chạm hai lần vào một câu để nghe thử.</p>
+</fieldset>
+<fieldset class="api" data-e="kokoro"><legend>Kokoro trên máy Linux (miễn phí)</legend>
+<label>Địa chỉ Kokoro<input id="kurl" type="url" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+<button id="ktest">Thử giọng Kokoro</button>
+<p id="kmsg" role="status">Chạy Kokoro trên máy Linux trước, rồi bấm Thử giọng Kokoro.</p>
+</fieldset>
 <label>Giọng đọc câu<select id="vs"></select></label>
 <label>Giọng đọc từ<select id="vw"></select></label>
 <label>Tốc độ<select id="rate"><option value=".7">0,7×</option><option value=".85">0,85×</option><option value="1" selected>1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option><option value="1.5">1,5×</option></select></label>
 <label>Cỡ trang<select id="zoom"><option value="1" selected>Vừa màn hình</option><option value="1.4">140%</option><option value="1.8">180%</option><option value="2.4">240%</option></select></label>
-<label class="api">Gemini API key<input id="gkey" type="password" autocomplete="off" placeholder="Dán key vào đây"></label>
-<label class="api">Mẫu giọng Gemini<select id="gmodel"><option value="gemini-3.8-flash-lite-tts">Flash-Lite (nhanh, rẻ)</option><option value="gemini-3.8-flash-tts">Flash (hay hơn)</option></select></label>
+<label hidden>Mẫu giọng Gemini<select id="gmodel"><option value="gemini-3.8-flash-lite-tts">Flash-Lite (nhanh, rẻ)</option><option value="gemini-3.8-flash-tts">Flash (hay hơn)</option></select></label>
 <button id="test">Kiểm tra âm thanh</button>
 <button id="reocr">Nhận dạng lại chữ trang này</button>
 <p id="note"></p>
@@ -261,17 +289,53 @@ async function openFile(f,page=1,keep=true){
 
 // ---------- voices ----------
 let tts=null,token=0,playing=false,utter;const audio=new Audio();
+const khost='http://'+(location.hostname||'localhost')+':8880';
+const KV=['af_heart','af_bella','af_nicole','am_michael','am_fenrir','bf_emma','bm_george','bm_fable'];
+const kname=v=>v.slice(3).replace(/^./,c=>c.toUpperCase())+' ('+(v[1]==='f'?'nữ':'nam')+', '+(v[0]==='a'?'Mỹ':'Anh')+')';
 const GV=['Kore','Puck','Charon','Zephyr','Aoede','Leda','Orus','Fenrir'],CV={buttery:'Buttery',airy:'Airy',glassy:'Glassy',rounded:'Rounded'};
+// ---------- which model reads sentences ----------
+const ENG=inClaude?[['claude','Giọng AI của Claude','Không cần key'],['device','Giọng trên máy','Miễn phí, phát ngay']]:[
+  ['device','Giọng trên máy','Miễn phí, phát ngay'],
+  ['gemini:gemini-3.8-flash-tts','Gemini 3.8 Flash','Có lượt miễn phí mỗi ngày'],
+  ['gemini:gemini-3.8-flash-lite-tts','Gemini 3.8 Flash-Lite','Có lượt miễn phí, rẻ hơn Flash'],
+  ['chirp','Google Cloud Chirp 3 HD','Miễn phí 1 triệu ký tự mỗi tháng, cần thẻ'],
+  ['kokoro','Kokoro trên máy Linux','Miễn phí, máy Linux phải bật'],
+  ['other','API khác','Key bắt đầu bằng sk, như Era API']];
+const FIRST={claude:'claude:',device:'device:',gemini:'gemini:Kore',chirp:'chirp:en-US-Chirp3-HD-Kore',kokoro:'kokoro:af_heart',other:'other:'};
+function engines(){
+  const kind=$('vs').value.split(':')[0],kw=$('vw').value.split(':')[0],now=kind==='gemini'?'gemini:'+$('gmodel').value:kind;
+  const ready={gemini:!!store.get('gkey',''),chirp:!!store.get('ckey',''),kokoro:!!store.get('kvoices'),other:!!(store.get('okey','')&&store.get('omodel',''))};
+  if(!$('eng').querySelector('label'))for(const[id,name,info]of ENG){
+    const l=document.createElement('label'),i=document.createElement('input'),d=document.createElement('span'),n=document.createElement('small'),e=document.createElement('em');
+    i.type='radio';i.name='eng';i.value=id;i.id='eng-'+id.replace(/\W/g,'-');d.textContent=name;n.textContent=info;d.append(n);l.append(i,d,e);$('eng').append(l);
+    i.onchange=()=>useEngine(id);
+  }
+  for(const l of $('eng').querySelectorAll('label')){
+    const i=l.firstChild,k=i.value.split(':')[0],ok=ready[k]??true;i.checked=i.value===now;
+    l.lastChild.textContent=ok?'Sẵn sàng':k==='kokoro'?'Chưa kết nối':'Cần key';l.lastChild.className=ok?'ok':'';
+  }
+  for(const e of document.querySelectorAll('[data-e]'))e.hidden=e.dataset.e!==kind&&e.dataset.e!==kw;
+}
+function useEngine(id){
+  const[k,m]=id.split(':');stop();store.set('voice.'+$('vs').value.split(':')[0],$('vs').value);
+  if(m){$('gmodel').value=m;store.set('gmodel',m)}
+  store.set('vs',store.get('voice.'+k,FIRST[k]));listVoices();
+}
 function listVoices(){
   const en=(synth?.getVoices()||[]).filter(v=>/^en/i.test(v.lang)).sort((a,b)=>/en.US/i.test(b.lang)-/en.US/i.test(a.lang));
   for(const[id,def]of[['vs',tts?'claude:':'device:'],['vw','device:']]){
-    const s=$(id),want=store.get(id,def);s.textContent='';
-    const grp=(l,a)=>{if(!a.length)return;const g=document.createElement('optgroup');g.label=l;for(const[v,t]of a)g.append(new Option(t,v));s.append(g)};
+    const s=$(id),want=store.get(id,def),kind=want.split(':')[0];s.textContent='';
+    const grp=(l,a)=>{if(!a.length||(id==='vs'&&!a[0][0].startsWith(kind+':')))return;const g=document.createElement('optgroup');g.label=l;for(const[v,t]of a)g.append(new Option(t,v));s.append(g)};
     if(tts)grp('Giọng AI của Claude',[['claude:','Mặc định'],...Object.entries(CV).map(([k,v])=>['claude:'+k,v])]);
     if(!inClaude)grp('Gemini (cần API key)',GV.map(v=>['gemini:'+v,v]));
+    if(!inClaude)grp('Google Cloud Chirp 3 HD',['US','GB'].flatMap(c=>GV.map(v=>['chirp:en-'+c+'-Chirp3-HD-'+v,v+(c==='US'?' (Mỹ)':' (Anh)')])));
+    if(!inClaude)grp('Kokoro (máy Linux)',store.get('kvoices',KV).map(v=>['kokoro:'+v,kname(v)]));
+    if(!inClaude)grp('API khác',[['other:','API khác'+(store.get('omodel','')?' ('+store.get('omodel','')+')':'')]]);
     grp('Giọng trên máy',[['device:','Mặc định (tiếng Anh)'],['device:system','Để máy tự chọn (thử nghiệm)'],...en.map(v=>['device:'+v.voiceURI,v.name+' ('+v.lang+')'])]);
-    s.value=[...s.options].some(o=>o.value===want)?want:def;
+    s.value=[...s.options].some(o=>o.value===want)?want:s.options.length&&id==='vs'?s.options[0].value:def;
+    if(!s.options.length){s.append(new Option('Mặc định (tiếng Anh)','device:'));s.value='device:'}
   }
+  engines();
 }
 const rate=()=>+$('rate').value;
 // Some phones accept speak() and then stay silent, so watch for the start and try once more with a named voice.
@@ -297,7 +361,7 @@ function device(text,uri,onword){
     await attempt(uri==='system'||named?safe:en.find(v=>v!==safe)).catch(e2=>{
       if(mine!==token)return;
       diag+=' / '+e2.message;
-      throw Error(all.length?'Máy không phát được tiếng ('+diag+'). Tắt chế độ im lặng, tăng âm lượng, rồi chạm lại.':'Trình duyệt này chưa có giọng đọc nào. Hãy chọn Gemini trong nút Giọng.');
+      throw Error(all.length?'Máy không phát được tiếng ('+diag+'). Tắt chế độ im lặng, tăng âm lượng, rồi chạm lại.':'Trình duyệt này chưa có giọng đọc nào. Hãy chọn mô hình khác trong nút Giọng.');
     });
   });
 }
@@ -314,9 +378,148 @@ async function gemini(text,voice,t){
     if(!a?.data)throw Error('Gemini không trả về âm thanh.');
     blob=new Blob([Uint8Array.from(atob(a.data),c=>c.charCodeAt(0))],{type:'audio/wav'});save(id,blob);
   }
+  return playBlob(blob,text,t);
+}
+async function playBlob(blob,text,t){
   if(t!==token)return;say(text);
   await new Promise((ok,no)=>{const u=URL.createObjectURL(blob);audio.src=u;audio.playbackRate=rate();
     const end=()=>{URL.revokeObjectURL(u);ok()};audio.onended=audio.onpause=end;audio.onerror=()=>no(Error('Không phát được âm thanh.'));audio.play().catch(no)});
+}
+// ---------- Google Cloud Text-to-Speech (Chirp 3 HD) ----------
+// Google bills by itself past the free million, so stop a little before it.
+const CMAX=950000,month=()=>new Date().toLocaleDateString('sv').slice(0,7),used=()=>{const u=store.get('cused',{});return u.m===month()?u.n:0};
+const cshow=()=>{const e=$('cmsg');if(e)e.textContent='Tháng này trang đã dùng '+used().toLocaleString('vi')+' ký tự trên trình duyệt này. Trang tự dừng ở '+CMAX.toLocaleString('vi')+' để không vượt phần miễn phí. Nếu bạn dùng key ở máy khác, phần đó không được đếm.'};
+async function chirp(text,name,t){
+  const key=store.get('ckey','');if(!key)throw Error('Chưa có Google Cloud API key. Bấm nút Giọng để dán key.');
+  const id='snd.c.'+name+'.'+text;let blob=await load(id);
+  if(!blob){
+    if(used()+text.length>CMAX)throw Error('Đã gần hết 1 triệu ký tự miễn phí của tháng này.');
+    say('Đang tạo giọng đọc…');
+    const r=await fetch('https://texttospeech.googleapis.com/v1/text:synthesize',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},
+      body:JSON.stringify({input:{text},voice:{languageCode:name.slice(0,5),name},audioConfig:{audioEncoding:'MP3'}})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw Error('Google Cloud báo lỗi '+r.status+': '+(j.error?.message||'').slice(0,160));
+    if(!j.audioContent)throw Error('Google Cloud không trả về âm thanh.');
+    store.set('cused',{m:month(),n:used()+text.length});cshow();
+    blob=new Blob([Uint8Array.from(atob(j.audioContent),c=>c.charCodeAt(0))],{type:'audio/mpeg'});save(id,blob);
+  }
+  return playBlob(blob,text,t);
+}
+
+// ---------- any service with an OpenAI-style API ----------
+const TTS=/tts|speech|voice|audio|aura|eleven|kokoro|sonic/i,NOTTS=/transcri|whisper|stt|asr|realtime|live|music|translat/i;
+const known=k=>/^sk-or-/.test(k)?'https://openrouter.ai/api/v1':/^sk-(proj|svcacct)-/.test(k)?'https://api.openai.com/v1':'';
+function base(){
+  let u=store.get('ourl','').trim();if(!u)throw Error('Chưa có địa chỉ API.');
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  u=u.replace(/[?#].*$/,'').replace(/\/+$/,'').replace(/\/(audio\/speech|chat\/completions|completions|responses|models)$/,'');
+  return /\/v\d+\w*$/.test(u)?u:u+'/v1';
+}
+async function call(path,body,root=base()){
+  const key=store.get('okey','');if(!key)throw Error('Chưa có key cho API khác.');
+  let r;try{r=await fetch(root+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,...(root!==base()&&{'x-goog-api-key':key}),...(body&&{'Content-Type':'application/json'})},...(body&&{body:JSON.stringify(body)})})}
+  catch(e){throw Error('Không gọi được '+base()+'. Địa chỉ sai, mất mạng, hoặc dịch vụ này chặn trang web gọi trực tiếp.')}
+  if(!r.ok){
+    const x=await r.text();let m=x;try{const j=JSON.parse(x);m=j.error?.message||j.message||j.detail||j.error||x}catch{}
+    if(typeof m!=='string')m=JSON.stringify(m);
+    throw Object.assign(Error('API khác báo lỗi '+r.status+': '+m.replace(/<[^>]*>/g,' ').trim().slice(0,160)),{status:r.status});
+  }
+  return r;
+}
+function wav(pcm,hz){ // put a header on bare 16-bit mono samples
+  const h=new DataView(new ArrayBuffer(44)),w=(o,t)=>[...t].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');h.setUint32(4,36+pcm.length,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);
+  h.setUint32(24,hz,true);h.setUint32(28,hz*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,pcm.length,true);
+  return new Blob([h,pcm],{type:'audio/wav'});
+}
+async function sound(r){
+  let type=r.headers.get('content-type')||'';let b=new Uint8Array(await r.arrayBuffer());
+  if(b[0]===123){ // JSON: some gateways wrap the audio in base64
+    let j;try{j=JSON.parse(new TextDecoder().decode(b))}catch{}
+    if(j){const g=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData)?.inlineData;if(g?.mimeType)type=g.mimeType;const d=[g?.data,j.audio?.data,j.audio,j.data?.audio,j.data].find(x=>typeof x==='string');if(!d)throw Error('API khác không trả về âm thanh.');b=Uint8Array.from(atob(d.replace(/^data:[^,]*,/,'')),c=>c.charCodeAt(0))}
+  }
+  if(b.length<200)throw Error('API khác trả về âm thanh rỗng.');
+  const m=String.fromCharCode(...b.slice(0,4));
+  if(m==='RIFF')return new Blob([b],{type:'audio/wav'});
+  if(m==='OggS')return new Blob([b],{type:'audio/ogg'});
+  if(m==='fLaC')return new Blob([b],{type:'audio/flac'});
+  if(m.startsWith('ID3')||(/mpeg|mp3/i.test(type)&&b[0]===255))return new Blob([b],{type:'audio/mpeg'});
+  return wav(b.slice(0,b.length&~1),+(/rate=(\d+)/.exec(type)?.[1]||24000));
+}
+async function other(text,t){
+  const model=store.get('omodel',''),v=store.get('ovoice','');if(!model)throw Error('Chưa chọn mẫu đọc cho API khác. Bấm nút Giọng.');
+  const id='snd.o.'+base()+'.'+model+'.'+v+'.'+text;let blob=await load(id);
+  if(!blob){
+    say('Đang tạo giọng đọc…');
+    const fk='ofmt.'+base()+'.'+model,first=store.get(fk,''),tries=[...new Set([first,'wav','pcm','mp3'].filter(Boolean))];let err;
+    for(const f of tries){
+      try{blob=await sound(await call('/audio/speech',{model,input:text,...(v&&{voice:v}),response_format:f}));store.set(fk,f);break}
+      catch(e){err??=e;if(t!==token)return;if(e.status!==400&&e.status!==422)break} // format refused: try the next one
+    }
+    // some gateways pass Gemini only through Google's own request shape
+    if(!blob&&/gemini/i.test(model)&&err.status&&![401,402,403,429].includes(err.status))try{
+      blob=await sound(await call('/v1beta/models/'+encodeURIComponent(model.replace(/^.*\//,''))+':generateContent',{contents:[{role:'user',parts:[{text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:v||'Kore'}}}}},base().replace(/\/v\d+\w*$/,'')));
+    }catch{}
+    if(!blob)throw err;
+    save(id,blob);
+  }
+  return playBlob(blob,text,t);
+}
+// ---------- Kokoro running on the reader's own computer ----------
+const kbase=()=>{const u=$('kurl').value.trim()||khost;return(/^https?:/i.test(u)?u:'http://'+u).replace(/\/+$/,'').replace(/\/v1$/,'')+'/v1'};
+const kjobs=new Map();
+async function kget(path,body){
+  const c=new AbortController(),w=setTimeout(()=>c.abort(),body?90000:6000);let r;
+  try{r=await fetch(kbase()+path,{signal:c.signal,...(body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});if(r.ok)return body?await sound(r):await r.json()}
+  catch{throw Error(location.protocol==='https:'&&/^http:/.test(kbase())?'Trang https không gọi được Kokoro trong nhà. Hãy mở trang từ địa chỉ http của máy Linux.':'Không kết nối được Kokoro ở '+kbase()+'. Kiểm tra Kokoro đang chạy và iPhone cùng Wi-Fi.')}
+  finally{clearTimeout(w)}
+  throw Error('Kokoro báo lỗi '+r.status+': '+(await r.text()).slice(0,160));
+}
+function kokoro(text,v){ // one request per sentence, shared by playing and preparing ahead
+  const id='snd.k.'+v+'.'+text;
+  if(!kjobs.has(id))kjobs.set(id,load(id).then(async b=>{if(!b){b=await kget('/audio/speech',{model:'kokoro',input:text,voice:v,response_format:'mp3',stream:false});save(id,b)}return b}).finally(()=>kjobs.delete(id)));
+  return kjobs.get(id);
+}
+function ahead(k){ // have the next sentence ready while this one plays
+  const s=$('vs').value;if(!s.startsWith('kokoro:')||k+1>=P.sents.length)return;
+  const a=speech(P.words,P.sents[k]).text,b=speech(P.words,P.sents[k+1]).text,t=token;
+  kokoro(a,s.slice(7)).then(()=>{if(t===token)return kokoro(b,s.slice(7))}).catch(()=>{});
+}
+async function tryKokoro(){
+  const m=$('kmsg');stop();const t=token;m.textContent='Đang kết nối Kokoro…';
+  try{
+    const j=await kget('/audio/voices'),en=(j.voices||[]).map(v=>v.id||v).filter(v=>/^[ab][fm]_[a-z]+$/.test(v));
+    if(en.length){en.sort((a,b)=>(KV.includes(b)-KV.includes(a))||a.localeCompare(b));store.set('kvoices',en)}
+    const now=$('vs').value,v=now.startsWith('kokoro:')?now.slice(7):'af_heart',t1=Date.now();
+    m.textContent='Đang tạo câu thử…';
+    const b=await kget('/audio/speech',{model:'kokoro',input:'Alice was beginning to get very tired of sitting by her sister on the bank.',voice:v,response_format:'mp3',stream:false});
+    store.set('vs','kokoro:'+v);listVoices();if(t!==token)return;
+    m.textContent='Kokoro chạy tốt, tạo câu thử mất '+((Date.now()-t1)/1000).toFixed(1).replace('.',',')+' giây. Đã chọn '+kname(v)+' cho Giọng đọc câu, bạn có thể đổi giọng ở đó.';
+    await playBlob(b,'Alice was beginning to get very tired of sitting by her sister on the bank.',t);
+  }catch(e){m.textContent=e.name==='NotAllowedError'?'Kokoro đã sẵn sàng. Chạm hai lần vào một câu để nghe.':e.message}
+}
+async function findModels(){
+  const m=$('omsg');m.textContent='Đang tìm…';$('olistl').hidden=true;
+  try{
+    const j=await (await call('/models'+(/openrouter\.ai/.test(base())?'?output_modalities=speech':''))).json().catch(()=>({}));
+    const all=(Array.isArray(j)?j:j.data||j.models||[]).map(x=>typeof x==='string'?{id:x}:x).filter(x=>x.id),
+      ok=all.filter(x=>(TTS.test(x.id)&&!NOTTS.test(x.id))||x.architecture?.output_modalities?.includes('speech'));
+    if(!ok.length){m.textContent=all.length?'Key này dùng được '+all.length+' mẫu, nhưng không thấy mẫu nào đọc thành tiếng (thường có chữ tts trong tên). Các mẫu chỉ viết chữ như Helium, Neon không đọc được. Nếu bạn biết tên mẫu đọc, hãy gõ vào ô Tên mẫu đọc.':'Địa chỉ này không trả về danh sách mẫu. Hãy gõ tên mẫu đọc vào ô bên trên.';return}
+    ok.sort((a,b)=>/3\.8.*tts/.test(b.id)-/3\.8.*tts/.test(a.id)||a.id.length-b.id.length);
+    $('olist').replaceChildren(...ok.map(x=>new Option(x.id,x.id)));$('olistl').hidden=false;
+    found=ok;const had=ok.some(x=>x.id===store.get('omodel',''));
+    $('olist').value=had?store.get('omodel',''):ok[0].id;pick(had);
+    m.textContent='Tìm thấy '+ok.length+' mẫu đọc. Đã chọn API khác cho Giọng đọc câu. Chạm hai lần vào một câu để thử.';
+    store.set('vs','other:');listVoices();
+  }catch(e){m.textContent=e.message}
+}
+let found=[];
+function pick(keep){
+  const id=$('olist').value,x=found.find(m=>m.id===id),vs=x?.supported_voices||(/gemini/i.test(id)?GV:/tts-1|gpt/i.test(id)?['alloy','nova','onyx','shimmer']:[]);
+  $('ovoices').replaceChildren(...vs.map(v=>new Option(v)));
+  $('omodel').value=id;store.set('omodel',id);
+  if(!keep||!store.get('ovoice','')){$('ovoice').value=vs[0]||'';store.set('ovoice',$('ovoice').value)}
+  listVoices();
 }
 async function voice(text,sel,t,onword){
   const k=sel.indexOf(':'),kind=sel.slice(0,k),v=sel.slice(k+1);
@@ -327,9 +530,12 @@ async function voice(text,sel,t,onword){
       return;
     }
     if(kind==='gemini')return await gemini(text,v,t);
+    if(kind==='chirp')return await chirp(text,v,t);
+    if(kind==='kokoro'){say('Đang tạo giọng đọc…');return await playBlob(await kokoro(text,v),text,t)}
+    if(kind==='other')return await other(text,t);
   }catch(e){
     if(t!==token)return;
-    $('note').textContent='Đã chuyển tạm sang giọng trên máy. '+(kind==='claude'?({rate_limited:'Giọng Claude đang giới hạn lượt, chờ một chút rồi thử lại.',not_granted:'Giọng Claude đang bị tắt.'}[e.code]||'Giọng Claude chưa phát được.'):(e.message==='Failed to fetch'||e.message==='Load failed'?'Không kết nối được Gemini.':e.message));
+    $('note').textContent='Đã chuyển tạm sang giọng trên máy. '+(kind==='claude'?({rate_limited:'Giọng Claude đang giới hạn lượt, chờ một chút rồi thử lại.',not_granted:'Giọng Claude đang bị tắt.'}[e.code]||'Giọng Claude chưa phát được.'):(e.message==='Failed to fetch'||e.message==='Load failed'?'Không kết nối được '+(kind==='chirp'?'Google Cloud.':'Gemini.'):e.message));
     $('set').hidden=false;$('gear').setAttribute('aria-expanded','true');say(text);
   }
   return device(text,kind==='device'?v:'',onword);
@@ -368,7 +574,7 @@ async function playFrom(k){
         const ok=await show(cur+1);if(!ok)return;t=token;playing=true;$('play').textContent='Dừng';k=0;if(!P.sents.length)continue;
       }
       if(cur<book.n&&k>=P.sents.length-4)getPage(cur+1);
-      await oneSentence(k,t);if(t!==token)return;k++;
+      ahead(k);await oneSentence(k,t);if(t!==token)return;k++;
     }
   }catch(e){if(t===token)say(e.message)}
   if(t===token)stop();
@@ -478,13 +684,18 @@ $('gear').onclick=()=>{const h=$('set').hidden=!$('set').hidden;$('gear').setAtt
 $('test').onclick=async()=>{
   stop();const t=token,n=synth?synth.getVoices():[];$('note').textContent='Đang phát thử…';diag='';let res='xong';
   try{await device('This is a sound test.',$('vs').value.startsWith('device:')?$('vs').value.slice(7):'')}catch(e){res=e.message}
-  if(t===token)$('note').textContent='Bản 4. Giọng trên máy: '+n.length+' (tiếng Anh: '+n.filter(v=>/^en/i.test(v.lang)).length+'). Kết quả: '+(diag||'không rõ')+'; '+res+'. Giọng câu: '+$('vs').value+'. Giọng từ: '+$('vw').value+'.';
+  if(t===token)$('note').textContent='Bản 6. Giọng trên máy: '+n.length+' (tiếng Anh: '+n.filter(v=>/^en/i.test(v.lang)).length+'). Kết quả: '+(diag||'không rõ')+'; '+res+'. Giọng câu: '+$('vs').value+'. Giọng từ: '+$('vw').value+'.';
 };
 $('reocr').onclick=()=>book.id==='sample'?say('Hãy mở một cuốn sách trước.'):show(cur,true);
-for(const i of['vs','vw','rate','zoom','gmodel']){const s=store.get(i);if(s&&i[0]!=='v')$(i).value=s;$(i).addEventListener('change',()=>{store.set(i,$(i).value);if(i==='zoom')zoom()})}
+for(const i of['vs','vw','rate','zoom','gmodel']){const s=store.get(i);if(s&&i[0]!=='v')$(i).value=s;$(i).addEventListener('change',()=>{store.set(i,$(i).value);if(i[0]==='v')engines();if(i==='zoom')zoom()})}
 const zoom=()=>{const z=+$('zoom').value;sheet.style.width=z*100+'%';sheet.style.maxWidth=760*z+'px'};zoom();
 if(inClaude){document.querySelectorAll('.api').forEach(e=>e.remove());$('note').textContent='Sách nằm trên máy bạn, không tải lên đâu. Giọng Claude gửi câu cần đọc đến Claude để tạo tiếng.'}
-else{$('gkey').value=store.get('gkey','');$('gkey').onchange=e=>store.set('gkey',e.target.value.trim());$('note').textContent='Key chỉ lưu trong trình duyệt này. Câu đã tạo được lưu lại, nghe lại không tốn thêm phí.'}
+else{$('gkey').value=store.get('gkey','');$('gkey').onchange=e=>{const k=e.target.value.trim();store.set('gkey',k);if(/^sk-/.test(k))$('note').textContent='Key bắt đầu bằng sk không phải key Google. Hãy chọn API khác trong bảng rồi dán key vào đó.';engines()};
+  for(const i of['ourl','okey','omodel','ovoice']){$(i).value=store.get(i,'');$(i).onchange=e=>{const v=e.target.value.trim();store.set(i,v);if(i==='okey'&&!store.get('ourl','')&&known(v)){$('ourl').value=known(v);store.set('ourl',known(v))}listVoices()}}
+  $('ckey').value=store.get('ckey','');$('ckey').onchange=e=>{store.set('ckey',e.target.value.trim());engines()};cshow();
+  $('kurl').placeholder=khost;$('kurl').value=store.get('kurl','');$('kurl').onchange=e=>store.set('kurl',e.target.value.trim());$('ktest').onclick=tryKokoro;
+  $('ofind').onclick=findModels;$('olist').onchange=()=>pick(false);
+  $('note').textContent='Key chỉ lưu trong trình duyệt này. Câu đã tạo được lưu lại, nghe lại không tốn thêm phí.'}
 document.addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;if(e.key===' '){e.preventDefault();$('play').click()}else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1)});
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 listVoices();synth?.addEventListener?.('voiceschanged',listVoices);
