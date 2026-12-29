@@ -2,14 +2,15 @@
 <html lang="vi"><head><meta charset="utf-8">
 <title>Chạm để nghe</title>
 <meta name="claude:search" content="Trình đọc sách tiếng Anh: mở PDF, PDF scan hoặc ảnh trang sách rồi chạm vào một từ để nghe từ đó, chạm hai lần để nghe cả câu, nhấn giữ rồi kéo để nghe đoạn được chọn. Có nhảy đến trang bất kỳ, đọc liên tục, tô sáng câu đang đọc, tự nhận dạng chữ (OCR) và chọn giọng. Trang sách trắng trên nền đỏ bìa vải. Tap-to-read, read aloud, text to speech PDF reader, giống Voice Dream.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--cloth:light-dark(#8a2433,#3d1119);--bar:light-dark(#fff,#1d1315);--ink:light-dark(#241317,#f6e9ea);--soft:light-dark(#6b4a50,#c9a9ae);--line:light-dark(#dcc6c9,#5a3c42);--hot:#ffd93b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--cloth);color:var(--ink);font:16px/1.5 'Be Vietnam Pro',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
 button,.file{min-height:44px;min-width:44px;border:1px solid var(--line);background:none;border-radius:8px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
@@ -20,6 +21,7 @@ button:disabled{opacity:.4}
 </style></head><body>
 <style>
 header,footer{background:var(--bar);padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));flex:none}
+header{padding-top:max(8px,env(safe-area-inset-top,0px))}footer{padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
 header{display:flex;gap:8px;align-items:center}
 h1{font-size:16px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .file{position:relative;background:#8a2433;color:#fff;border-color:#8a2433;font-weight:600;white-space:nowrap}
@@ -38,12 +40,13 @@ header{flex-wrap:wrap}
 #slide{flex:1 1 220px;height:44px;margin:0;accent-color:#8a2433}
 #jmsg{flex:1 0 100%;margin:0;font-size:14px}
 @media(max-width:430px){header{gap:6px}.pg{gap:2px}.file,#gear{padding:0 8px}.pg button,#page{padding:0 3px}}
-@media(max-width:560px){h1{order:3;flex:1 0 100%;font-size:14px}.pg{margin-left:auto}}
+@media(max-width:560px){h1{order:3;flex:1 0 calc(100% - 120px);font-size:14px}#hide{order:3}.pg{margin-left:auto}}
 </style>
 <header>
 <button id="src" class="file" aria-expanded="false" aria-controls="from">Mở sách</button>
 <button id="gear" aria-expanded="false" aria-controls="set">Giọng</button>
 <h1 id="name">Trang mẫu: Alice in Wonderland (1865)</h1>
+<button id="hide">Ẩn thanh</button>
 <div class="pg"><button id="prev" aria-label="Trang trước">‹</button><button id="page" aria-expanded="false" aria-controls="jump" aria-label="Đến trang khác">1 / 1</button><button id="next" aria-label="Trang sau">›</button></div>
 <form id="jump" hidden novalidate>
 <label for="to">Đến trang</label><input id="to" inputmode="numeric" autocomplete="off" enterkeyhint="go"><button id="go">Đi</button><button id="ret" type="button" hidden></button>
@@ -51,6 +54,7 @@ header{flex-wrap:wrap}
 <p id="jmsg" role="status" hidden></p>
 </form>
 <div id="from" hidden>
+<div id="lib" hidden role="group" aria-label="Sách đã mở"></div>
 <label class="file" id="local"><span>Từ máy này</span><input id="open" type="file" accept="application/pdf,.pdf,image/*"></label>
 <button id="drive">Google Drive</button><button id="dset" aria-expanded="false" aria-controls="dcfg">Cài đặt Drive</button>
 <p id="dmsg" role="status" hidden></p>
@@ -61,14 +65,27 @@ header{flex-wrap:wrap}
 </div>
 </header>
 <style>
-main{flex:1;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch}
-#sheet{position:relative;margin:0 auto;max-width:760px;background:#fff;box-shadow:0 10px 0 -4px #0003;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.full header,.full footer{display:none}
+#bars{display:none;position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:3;border-radius:22px;padding:0;width:44px;background:#241317;color:#fff;border-color:#fff6;opacity:.45}
+.full #bars{display:inline-flex}
+.full #sheet{max-width:calc(900px*var(--z,1))}
+.full main{padding:env(safe-area-inset-top,0px) 0 0}
+#lib{flex:1 0 100%;display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px}
+#lib>div{flex:none;width:112px;position:relative}
+#lib .bk{display:block;width:100%;padding:0;border:0;text-align:left;font-size:13px;line-height:1.3}
+#lib img,#lib .no{display:block;width:112px;height:140px;object-fit:cover;object-position:top;background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:4px}
+#lib b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;overflow-wrap:anywhere}
+#lib small{color:var(--soft);font-size:13px}
+#lib .rm{position:absolute;top:0;right:0;background:#241317d9;color:#fff;border-color:#fff6;font-size:14px}
+main{flex:1;overflow:auto;overscroll-behavior:none;padding:16px;-webkit-overflow-scrolling:touch}
+#sheet{position:relative;margin:0 auto;max-width:calc(760px*var(--z,1));background:#fff;box-shadow:0 10px 0 -4px #0003;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #sheet canvas{display:block;width:100%;height:auto}
 #marks i{position:absolute;background:#ffd93b;opacity:.42;mix-blend-mode:multiply;border-radius:2px;pointer-events:none}
 #marks i.w{background:#ff9d1f;opacity:.75}
 #busy{position:sticky;left:0;top:0;z-index:2;max-width:760px;margin:0 auto 12px;background:var(--hot);color:#241317;padding:10px 14px;border-radius:8px}
 #busy progress{display:block;width:100%;accent-color:#8a2433}
 </style>
+<button id="bars" aria-label="Hiện thanh công cụ">☰</button>
 <main id="view"><div id="busy" hidden role="status"><span id="busyt"></span><progress id="bar" max="1"></progress></div>
 <div id="sheet"><div id="marks"></div></div></main>
 <style>
@@ -141,10 +158,13 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem('ctn.'+k))??d}c
 // ---------- IndexedDB: last book, recognised words, API audio ----------
 const dbp=new Promise(r=>{try{const q=indexedDB.open('ctn',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
 const idb=async(mode,f)=>{const d=await dbp;if(!d)return;return new Promise(r=>{try{const q=f(d.transaction('kv',mode).objectStore('kv'));q.onsuccess=()=>r(q.result);q.onerror=()=>r()}catch{r()}})};
-const load=k=>idb('readonly',s=>s.get(k)), save=(k,v)=>idb('readwrite',s=>s.put(v,k));
+const load=k=>idb('readonly',s=>s.get(k)), save=(k,v)=>idb('readwrite',s=>s.put(v,k)),drop=k=>idb('readwrite',s=>s.delete(k));
+const keep=async(k,v)=>{const d=await dbp;return!!d&&new Promise(r=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch{r(false)}})}; // true once it is really on disk
 
 function busy(t,p){$('busy').hidden=!t;if(!t)return;$('busyt').textContent=t;if(p==null)$('bar').removeAttribute('value');else $('bar').value=p}
 const say=t=>{$('cap').textContent=t};
+const full=(on,remember=true)=>{document.body.classList.toggle('full',on);if(remember)store.set('full',on);if(on){panel(false);jump(false);$('set').hidden=true;$('gear').setAttribute('aria-expanded',false)}};
+const fail=t=>{full(false,false);say(t)}; // a problem must be seen, even with the bars hidden
 
 // ---------- words and sentences ----------
 // word: {t,x,y,w,h} as fractions of the page, p = paragraph number
@@ -282,11 +302,11 @@ async function show(n,force){
     const words=await o.words;if(g!==gen)return false;
     P={words,sents:sentences(words),at:0};busy();
     if(!words.length)say('Không tìm thấy chữ tiếng Anh trên trang này.');
-    if(book.id!=='sample')store.set('last',{id:book.id,page:n});
+    if(book.id!=='sample'){store.set('last',{id:book.id,page:n});shown=book;seen(n,cv)}
     return true;
-  }catch(e){if(g===gen){busy();say('Không đọc được trang này. '+(e.message||e))}return false}
+  }catch(e){if(g===gen){busy();fail('Không đọc được trang này. '+(e.message||e))}return false}
 }
-async function openFile(f,page=1,keep=true){
+async function openFile(f,page=1,add=true){
   stop();busy('Đang mở sách…');
   try{
     const b={id:f.name+'.'+f.size,name:f.name};
@@ -296,9 +316,44 @@ async function openFile(f,page=1,keep=true){
       b.pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;b.n=b.pdf.numPages}
     book=b;cache.clear();jumped=0;jump(false);$('name').textContent=f.name;
     say('Chạm một từ để nghe từ đó. Chạm hai lần để nghe cả câu. Nhấn giữ rồi kéo để nghe một đoạn.');
-    if(keep)save('book',f);
-    const l=store.get('last');await show(l?.id===b.id?l.page:page);
-  }catch(e){busy();say(e.name==='PasswordException'?'PDF này có mật khẩu, hãy bỏ mật khẩu rồi mở lại.':'Không mở được file này. '+(e.message||e))}
+    if(add)shelve(b,f);
+    const l=store.get('last');await show(lib.find(x=>x.id===b.id)?.page||(l?.id===b.id?l.page:page));
+  }catch(e){busy();fail(e.name==='PasswordException'?'PDF này có mật khẩu, hãy bỏ mật khẩu rồi mở lại.':'Không mở được file này. '+(e.message||e))}
+}
+
+// ---------- books opened before ----------
+let lib=[],shown=null;const libReady=load('books').then(x=>{lib=x||[]}).catch(()=>{});
+const mb=n=>(n/1e6).toFixed(n<1e7?1:0).replace('.',',')+' MB';
+async function shelve(b,f){
+  await libReady;let m=lib.find(x=>x.id===b.id);
+  if(!m){
+    if(!await keep('bf.'+b.id,f)){if(book===b)fail('Mở được sách nhưng không lưu lại được, có thể do hết bộ nhớ. Vào Mở sách để xóa bớt sách cũ.');return}
+    lib.push(m={id:b.id,name:f.name,size:f.size,n:b.n,page:book===b?cur:1});
+  }
+  m.at=Date.now();if(book===b)seen(cur,sheet.querySelector('canvas'));else save('books',lib);
+}
+function seen(n,cv){
+  const m=lib.find(x=>x.id===book.id);if(!m)return;m.page=n;
+  if(!m.pic&&shown===book&&cv?.width)try{const c=document.createElement('canvas');c.width=224;c.height=Math.min(280,Math.round(cv.height*224/cv.width));c.getContext('2d').drawImage(cv,0,0,224,cv.height*224/cv.width);m.pic=c.toDataURL('image/jpeg',.7)}catch{}
+  save('books',lib);
+}
+async function reopen(m){
+  panel(false);djob++;busy('Đang mở '+m.name+'…');const job=djob,f=await load('bf.'+m.id);if(job!==djob)return;
+  if(!f){busy();lib=lib.filter(x=>x!==m);save('books',lib);return fail('Không còn file của sách này trên máy. Hãy mở lại từ tệp.')}
+  openFile(f,m.page);
+}
+function shelf(){
+  const el=$('lib');el.hidden=!lib.length;el.replaceChildren(...[...lib].sort((a,b)=>b.at-a.at).map(m=>{
+    const d=document.createElement('div'),b=document.createElement('button'),x=document.createElement('button'),i=document.createElement(m.pic?'img':'span'),t=document.createElement('b'),q=document.createElement('small');
+    if(m.pic){i.src=m.pic;i.alt=''}else i.className='no';
+    b.className='bk';t.textContent=m.name.replace(/\.(pdf|jpe?g|png)$/i,'');q.textContent='Trang '+m.page+'/'+m.n+', '+mb(m.size);b.append(i,t,q);b.onclick=()=>reopen(m);
+    x.className='rm';x.textContent='×';x.setAttribute('aria-label','Xóa '+m.name);
+    x.onclick=()=>{
+      if(x.textContent==='×'){x.textContent='Xóa?';setTimeout(()=>{x.textContent='×'},3000);return}
+      lib=lib.filter(y=>y!==m);save('books',lib);drop('bf.'+m.id);drop(IDBKeyRange.bound('ocr.'+m.id+'.','ocr.'+m.id+'.\uffff'));shelf();
+    };
+    d.append(b,x);return d;
+  }));
 }
 
 // ---------- Google Drive ----------
@@ -306,7 +361,7 @@ async function openFile(f,page=1,keep=true){
 const dsay=t=>{$('dmsg').textContent=t;$('dmsg').hidden=!t};
 const dsafe=location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 let dlib,dready=false,dtoken=null,djob=0;
-const panel=open=>{if(inClaude)return;$('from').hidden=!open;$('src').setAttribute('aria-expanded',open);if(open){jump(false);dprep()}};
+const panel=open=>{$('from').hidden=!open;$('src').setAttribute('aria-expanded',open);if(open){jump(false);shelf();dprep()}};
 function dprep(){ // load Google's scripts ahead, so that the sign-in window opens straight from the tap
   if(inClaude||!dsafe||!store.get('gcid','')||!store.get('gpkey',''))return;
   $('drive').disabled=!dready;
@@ -443,10 +498,11 @@ async function gemini(text,voice,t){
   }
   return playBlob(blob,text,t);
 }
+let sounding=false; // a sentence is coming out of the audio element (not the silent unlocking sound)
 async function playBlob(blob,text,t){
-  if(t!==token)return;say(text);
+  if(t!==token)return;say(text);sounding=true;
   await new Promise((ok,no)=>{const u=URL.createObjectURL(blob);audio.src=u;audio.playbackRate=rate();
-    const end=()=>{URL.revokeObjectURL(u);ok()};audio.onended=audio.onpause=end;audio.onerror=()=>no(Error('Không phát được âm thanh.'));audio.play().catch(no)});
+    const end=()=>{sounding=false;URL.revokeObjectURL(u);ok()};audio.onended=audio.onpause=end;audio.onerror=()=>{sounding=false;no(Error('Không phát được âm thanh.'))};audio.play().catch(e=>{sounding=false;no(e)})});
 }
 // ---------- Google Cloud Text-to-Speech (Chirp 3 HD) ----------
 // Google bills by itself past the free million, so stop a little before it.
@@ -599,7 +655,7 @@ async function voice(text,sel,t,onword){
   }catch(e){
     if(t!==token)return;
     $('note').textContent='Đã chuyển tạm sang giọng trên máy. '+(kind==='claude'?({rate_limited:'Giọng Claude đang giới hạn lượt, chờ một chút rồi thử lại.',not_granted:'Giọng Claude đang bị tắt.'}[e.code]||'Giọng Claude chưa phát được.'):(e.message==='Failed to fetch'||e.message==='Load failed'?'Không kết nối được '+(kind==='chirp'?'Google Cloud.':'Gemini.'):e.message));
-    $('set').hidden=false;$('gear').setAttribute('aria-expanded','true');say(text);
+    full(false,false);$('set').hidden=false;$('gear').setAttribute('aria-expanded','true');say(text);
   }
   return device(text,kind==='device'?v:'',onword);
 }
@@ -621,13 +677,13 @@ async function readWord(i){
   stop();const t=token,a=split(P.words,i)?[i,i+1]:i&&split(P.words,i-1)?[i-1,i]:[i];
   const text=speech(P.words,a).text.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu,'')||P.words[i].t;
   P.at=P.sents.findIndex(s=>s.includes(i));mark([],a);say(text);
-  try{await voice(text,$('vw').value,t)}catch(e){if(t===token)say(e.message)}
+  try{await voice(text,$('vw').value,t)}catch(e){if(t===token)fail(e.message)}
 }
 async function oneSentence(k,t){
   P.at=k;const ids=P.sents[k],{text,map}=speech(P.words,ids);mark(ids);follow();say(text);
   await voice(text,$('vs').value,t,c=>{if(t!==token)return;let h=map[0][1];for(const[s,i]of map)if(s<=c)h=i;mark(ids,[h])});
 }
-async function readSentence(k){stop();const t=token;try{await oneSentence(k,t)}catch(e){if(t===token)say(e.message)}}
+async function readSentence(k){stop();const t=token;try{await oneSentence(k,t)}catch(e){if(t===token)fail(e.message)}}
 async function playFrom(k){
   stop();let t=token;playing=true;$('play').textContent='Dừng';
   try{
@@ -639,7 +695,7 @@ async function playFrom(k){
       if(cur<book.n&&k>=P.sents.length-4)getPage(cur+1);
       ahead(k);await oneSentence(k,t);if(t!==token)return;k++;
     }
-  }catch(e){if(t===token)say(e.message)}
+  }catch(e){if(t===token)fail(e.message)}
   if(t===token)stop();
 }
 
@@ -656,7 +712,7 @@ async function readRange(){
       await voice(text,$('vs').value,t,c=>{if(t!==token)return;let h=map[0][1];for(const[s,i]of map)if(s<=c)h=i;mark(ids,[h])});
       if(t!==token)return;
     }
-  }catch(e){if(t===token)say(e.message)}
+  }catch(e){if(t===token)fail(e.message)}
   if(t===token){stop();mark(ids)}
 }
 function choose(a,b){sel=a<b?[a,b]:[b,a];from=-1;readRange()}
@@ -670,15 +726,24 @@ const moveDrag=e=>{const i=hit(e);if(i>=0&&i!==drag[1]){drag[1]=i;mark(span([Mat
 const endDrag=()=>{const[a,b]=drag;drag=null;quiet=Date.now();choose(a,b)};
 let t0;
 sheet.addEventListener('touchstart',e=>{
-  clearTimeout(hold);if(e.touches.length>1){if(drag){drag=null;unselect()}return}
-  t0={clientX:e.touches[0].clientX,clientY:e.touches[0].clientY};
+  clearTimeout(hold);if(e.touches.length>1){if(t0)t0.many=true;if(drag){drag=null;unselect()}return}
+  t0={clientX:e.touches[0].clientX,clientY:e.touches[0].clientY,at:Date.now()};
   hold=setTimeout(()=>{const i=hit(t0);if(i>=0)startDrag(i)},420);
 },{passive:true});
 sheet.addEventListener('touchmove',e=>{
   const q=e.touches[0];if(drag){e.preventDefault();moveDrag(q)}
-  else if(Math.hypot(q.clientX-t0.clientX,q.clientY-t0.clientY)>10)clearTimeout(hold);
+  else{
+    const dx=Math.abs(q.clientX-t0.clientX),dy=Math.abs(q.clientY-t0.clientY);if(Math.hypot(dx,dy)>10)clearTimeout(hold);
+    if(!t0.many&&e.cancelable&&dx>10&&dx>2*dy&&sheet.offsetWidth<=$('view').clientWidth+2)e.preventDefault(); // a page turn, not the browser's Back
+  }
 },{passive:false});
-sheet.addEventListener('touchend',e=>{clearTimeout(hold);if(drag){e.preventDefault();endDrag()}});
+sheet.addEventListener('touchend',e=>{
+  clearTimeout(hold);if(drag){e.preventDefault();endDrag();return}
+  const q=e.changedTouches[0],dx=q.clientX-t0.clientX,dy=q.clientY-t0.clientY; // sideways swipe turns the page, unless the page is zoomed wider than the screen
+  if(!t0.many&&Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-t0.at<700&&sheet.offsetWidth<=$('view').clientWidth+2){
+    quiet=Date.now();const n=cur+(dx<0?1:-1);if(n>=1&&n<=book.n)show(n);
+  }
+});
 sheet.addEventListener('touchcancel',()=>{clearTimeout(hold);if(drag){drag=null;unselect()}});
 sheet.addEventListener('contextmenu',e=>{if(drag)e.preventDefault()});
 let m0=null;
@@ -698,9 +763,12 @@ function hit(e){
   return bd<Math.max(.012,14/r.width)?best:-1;
 }
 const sentOf=i=>P.sents.findIndex(s=>s.includes(i));
+function blank(){if(playing||synth?.speaking||sounding)stop();else full(!document.body.classList.contains('full'))} // empty space: stop, or hide and show the bars
+$('view').addEventListener('click',e=>{if(e.target===$('view'))blank()});
+$('hide').onclick=()=>full(true);$('bars').onclick=()=>full(false);
 sheet.addEventListener('click',e=>{
   if(Date.now()-quiet<400)return; // the click that ends a drag
-  clearTimeout(wait);const i=hit(e);if(i<0){stop();return}
+  clearTimeout(wait);const i=hit(e);if(i<0)return blank();
   if($('mr').getAttribute('aria-pressed')==='true'){
     if(from<0){stop();unselect();from=i;mark([],[i]);say('Đã chọn từ đầu. Chạm vào từ cuối của đoạn.')}else choose(from,i);
     return;
@@ -719,9 +787,10 @@ document.addEventListener('pointerup',()=>{ // iOS only allows sound that a touc
 
 // ---------- controls ----------
 $('open').onchange=e=>{const f=e.target.files[0];if(f){djob++;panel(false);openFile(f)}e.target.value=''};
-if(inClaude){$('local').firstChild.textContent='Mở sách';$('src').replaceWith($('local'));$('from').remove()}
+$('src').onclick=()=>panel($('from').hidden);
+if(inClaude)for(const i of['drive','dset','dcfg'])$(i).remove();
 else{
-  $('src').onclick=()=>panel($('from').hidden);$('drive').onclick=openDrive;$('dset').onclick=()=>dcfg($('dcfg').hidden);
+  $('drive').onclick=openDrive;$('dset').onclick=()=>dcfg($('dcfg').hidden);
   for(const i of['gcid','gpkey']){$(i).value=store.get(i,'');$(i).onchange=e=>{store.set(i,e.target.value.trim());dtoken=null;dprep()}}
 }
 $('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
@@ -753,11 +822,11 @@ $('gear').onclick=()=>{const h=$('set').hidden=!$('set').hidden;$('gear').setAtt
 $('test').onclick=async()=>{
   stop();const t=token,n=synth?synth.getVoices():[];$('note').textContent='Đang phát thử…';diag='';let res='xong';
   try{await device('This is a sound test.',$('vs').value.startsWith('device:')?$('vs').value.slice(7):'')}catch(e){res=e.message}
-  if(t===token)$('note').textContent='Bản 7. Giọng trên máy: '+n.length+' (tiếng Anh: '+n.filter(v=>/^en/i.test(v.lang)).length+'). Kết quả: '+(diag||'không rõ')+'; '+res+'. Giọng câu: '+$('vs').value+'. Giọng từ: '+$('vw').value+'.';
+  if(t===token)$('note').textContent='Bản 8. Giọng trên máy: '+n.length+' (tiếng Anh: '+n.filter(v=>/^en/i.test(v.lang)).length+'). Kết quả: '+(diag||'không rõ')+'; '+res+'. Giọng câu: '+$('vs').value+'. Giọng từ: '+$('vw').value+'.';
 };
 $('reocr').onclick=()=>book.id==='sample'?say('Hãy mở một cuốn sách trước.'):show(cur,true);
 for(const i of['vs','vw','rate','zoom','gmodel']){const s=store.get(i);if(s&&i[0]!=='v')$(i).value=s;$(i).addEventListener('change',()=>{store.set(i,$(i).value);if(i[0]==='v')engines();if(i==='zoom')zoom()})}
-const zoom=()=>{const z=+$('zoom').value;sheet.style.width=z*100+'%';sheet.style.maxWidth=760*z+'px'};zoom();
+const zoom=()=>{const z=+$('zoom').value;sheet.style.width=z*100+'%';sheet.style.setProperty('--z',z)};zoom();
 if(inClaude){document.querySelectorAll('.api').forEach(e=>e.remove());$('note').textContent='Sách nằm trên máy bạn, không tải lên đâu. Giọng Claude gửi câu cần đọc đến Claude để tạo tiếng.'}
 else{$('gkey').value=store.get('gkey','');$('gkey').onchange=e=>{const k=e.target.value.trim();store.set('gkey',k);if(/^sk-/.test(k))$('note').textContent='Key bắt đầu bằng sk không phải key Google. Hãy chọn API khác trong bảng rồi dán key vào đó.';engines()};
   for(const i of['ourl','okey','omodel','ovoice']){$(i).value=store.get(i,'');$(i).onchange=e=>{const v=e.target.value.trim();store.set(i,v);if(i==='okey'&&!store.get('ourl','')&&known(v)){$('ourl').value=known(v);store.set('ourl',known(v))}listVoices()}}
@@ -769,6 +838,13 @@ document.addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.t
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 listVoices();synth?.addEventListener?.('voiceschanged',listVoices);
 if(inClaude)window.claude.use('tts').then(t=>{if(t){tts=t;listVoices()}}).catch(()=>{});
-show(1).then(async()=>{const f=await load('book');if(f&&book.id==='sample')openFile(f,1,false)});
+const icon=navigator.standalone||matchMedia('(display-mode: standalone)').matches; // opened from the Home Screen
+show(1).then(async()=>{
+  await libReady;const id=store.get('last')?.id;let f=id&&lib.some(m=>m.id===id)&&await load('bf.'+id);
+  const old=f?null:await load('book');f||=old; // the single book kept by earlier versions moves onto the shelf
+  if(!f||book.id!=='sample')return;
+  if(store.get('full',!!icon))full(true);
+  await openFile(f);if(old&&await load('bf.'+f.name+'.'+f.size))drop('book');
+});
 }
 </script></body></html>
