@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;--cloth:light-dark(#8a2433,#3d1119);--bar:light-dark(#fff,#1d1315);--ink:light-dark(#241317,#f6e9ea);--soft:light-dark(#6b4a50,#c9a9ae);--line:light-dark(#dcc6c9,#5a3c42);--hot:#ffd93b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -66,10 +66,22 @@ header{flex-wrap:wrap}
 </header>
 <style>
 .full header,.full footer{display:none}
-#bars{display:none;position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:3;border-radius:22px;padding:0;width:44px;background:#241317;color:#fff;border-color:#fff6;opacity:.45}
-.full #bars{display:inline-flex}
+#dock{display:none;position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:3;gap:10px;opacity:.5;transition:opacity .3s}
+#dock.on,#dock:focus-within:has(:focus-visible){opacity:1}
+.full #dock{display:flex}
+#dock button{background:#241317;color:#fff;border-color:#fff6}
+#bars{border-radius:22px;padding:0;width:44px}
+.spd{display:flex;border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.spd button{border:0;border-radius:0;font-variant-numeric:tabular-nums}
+.spd [data-d="0"]{min-width:58px;padding:0 4px;font-weight:600}.spd [data-d="1"],.spd [data-d="-1"]{font-size:22px}
+#dock .spd{border-color:#fff6}
+.nospd #dock .spd:not(#turn,#say2),.nospd.noturn #say2,.noturn #turn{display:none}
+#dock{flex-wrap:wrap;max-width:calc(100vw - 20px)}
+#say2 svg{width:22px;height:22px}#tprev,#tnext{font-size:22px}#tpage{min-width:84px;padding:0 4px;font-weight:600}
+.full.jumping header{display:block;position:fixed;top:0;left:0;right:0;z-index:4;box-shadow:0 4px 16px #0005}
+.full.jumping header>:not(#jump){display:none}.full #jump{border-top:0;padding-top:0}
 .full #sheet{max-width:calc(900px*var(--z,1))}
-.full main{padding:env(safe-area-inset-top,0px) 0 0}
+.full main{padding:env(safe-area-inset-top,0px) 0 calc(64px + env(safe-area-inset-bottom,0px))}
 #lib{flex:1 0 100%;display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px}
 #lib>div{flex:none;width:112px;position:relative}
 #lib .bk{display:block;width:100%;padding:0;border:0;text-align:left;font-size:13px;line-height:1.3}
@@ -85,7 +97,7 @@ main{flex:1;overflow:auto;overscroll-behavior:none;padding:16px;-webkit-overflow
 #busy{position:sticky;left:0;top:0;z-index:2;max-width:760px;margin:0 auto 12px;background:var(--hot);color:#241317;padding:10px 14px;border-radius:8px}
 #busy progress{display:block;width:100%;accent-color:#8a2433}
 </style>
-<button id="bars" aria-label="Hiện thanh công cụ">☰</button>
+<div id="dock"><button id="bars" aria-label="Hiện thanh công cụ">☰</button><div class="spd" id="say2" role="group" aria-label="Đọc"><button id="redo" aria-label="Đọc lại"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="go2" aria-label="Đọc tiếp"><svg viewBox="0 0 24 24"><path id="go2p" fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg></button></div><div class="spd" id="turn" role="group" aria-label="Trang"><button id="tprev" aria-label="Trang trước">‹</button><button id="tpage" aria-controls="jump" aria-label="Đến trang khác">1 / 1</button><button id="tnext" aria-label="Trang sau">›</button></div><div class="spd" role="group" aria-label="Tốc độ đọc"><button data-d="-1" aria-label="Đọc chậm hơn">−</button><button data-d="0" aria-label="Về tốc độ 1×">1×</button><button data-d="1" aria-label="Đọc nhanh hơn">+</button></div></div>
 <main id="view"><div id="busy" hidden role="status"><span id="busyt"></span><progress id="bar" max="1"></progress></div>
 <div id="sheet"><div id="marks"></div></div></main>
 <style>
@@ -116,6 +128,7 @@ main{flex:1;overflow:auto;overscroll-behavior:none;padding:16px;-webkit-overflow
 <div class="row">
 <button id="back" aria-label="Câu trước">«</button><button id="play">Đọc tiếp</button><button id="fwd" aria-label="Câu sau">»</button>
 <div class="seg" role="group" aria-label="Một chạm đọc"><button id="mw" aria-pressed="true">Từ</button><button id="ms" aria-pressed="false">Câu</button><button id="mr" aria-pressed="false">Đoạn</button></div>
+<div class="spd" role="group" aria-label="Tốc độ đọc"><button data-d="-1" aria-label="Đọc chậm hơn">−</button><button data-d="0" aria-label="Về tốc độ 1×">1×</button><button data-d="1" aria-label="Đọc nhanh hơn">+</button></div>
 </div>
 <div id="set" hidden>
 <fieldset id="eng"><legend>Mô hình đọc câu</legend></fieldset>
@@ -140,7 +153,8 @@ main{flex:1;overflow:auto;overscroll-behavior:none;padding:16px;-webkit-overflow
 </fieldset>
 <label>Giọng đọc câu<select id="vs"></select></label>
 <label>Giọng đọc từ<select id="vw"></select></label>
-<label>Tốc độ<select id="rate"><option value=".7">0,7×</option><option value=".85">0,85×</option><option value="1" selected>1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option><option value="1.5">1,5×</option></select></label>
+<label>Tốc độ<select id="rate"></select></label>
+<label>Nút nổi khi ẩn thanh<select id="pill"><option value="1" selected>Tất cả</option><option value="p">Đọc và trang</option><option value="s">Đọc và tốc độ</option><option value="0">Không hiện</option></select></label>
 <label>Cỡ trang<select id="zoom"><option value="1" selected>Vừa màn hình</option><option value="1.4">140%</option><option value="1.8">180%</option><option value="2.4">240%</option></select></label>
 <label hidden>Mẫu giọng Gemini<select id="gmodel"><option value="gemini-3.8-flash-lite-tts">Flash-Lite (nhanh, rẻ)</option><option value="gemini-3.8-flash-tts">Flash (hay hơn)</option></select></label>
 <button id="test">Kiểm tra âm thanh</button>
@@ -148,7 +162,6 @@ main{flex:1;overflow:auto;overscroll-behavior:none;padding:16px;-webkit-overflow
 <p id="note"></p>
 </div>
 </footer>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), sheet=$('sheet'), marks=$('marks'), synth=window.speechSynthesis;
@@ -165,6 +178,28 @@ function busy(t,p){$('busy').hidden=!t;if(!t)return;$('busyt').textContent=t;if(
 const say=t=>{$('cap').textContent=t};
 const full=(on,remember=true)=>{document.body.classList.toggle('full',on);if(remember)store.set('full',on);if(on){panel(false);jump(false);$('set').hidden=true;$('gear').setAttribute('aria-expanded',false)}};
 const fail=t=>{full(false,false);say(t)}; // a problem must be seen, even with the bars hidden
+
+const script=(src,what='bộ nhận dạng chữ')=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('Không tải được '+what+'. Kiểm tra mạng rồi thử lại.'));document.body.append(s)});
+
+// ---------- PDF reader: loaded beside the page, so that the last page read can show before it is ready ----------
+const PJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let pjs,pworker;
+const pdfReady=()=>pjs??=script(PJS+'pdf.min.js','bộ đọc PDF').then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=PJS+'pdf.worker.min.js';pworker=new pdfjsLib.PDFWorker()}).catch(e=>{pjs=null;throw e});
+pdfReady().catch(()=>{});
+async function openPdf(f){
+  await pdfReady();const o={isEvalSupported:false,worker:pworker};
+  if(f.size<4e6)o.data=await f.arrayBuffer();
+  else{ // big book: hand over only the parts that a page needs
+    const t=new pdfjsLib.PDFDataRangeTransport(f.size,null);
+    t.requestDataRange=(a,b)=>f.slice(a,b).arrayBuffer().then(x=>t.onDataRange(a,new Uint8Array(x)));
+    Object.assign(o,{range:t,rangeChunkSize:524288,disableAutoFetch:true,disableStream:true});
+  }
+  return pdfjsLib.getDocument(o).promise;
+}
+async function fill(b,f){ // give a book its pages
+  if(f.type.startsWith('image/')){const i=new Image();i.src=URL.createObjectURL(f);await i.decode();b.img=i;b.n=1}
+  else{b.pdf=await openPdf(f);b.n=b.pdf.numPages}
+}
 
 // ---------- words and sentences ----------
 // word: {t,x,y,w,h} as fractions of the page, p = paragraph number
@@ -213,7 +248,6 @@ function fromText(tc,vp){
 
 // ---------- OCR ----------
 let ocr;
-const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('Không tải được bộ nhận dạng chữ. Kiểm tra mạng rồi thử lại.'));document.body.append(s)});
 async function bytes(url){
   const r=await fetch(url);if(!r.ok)throw Error(r.status);
   const rd=r.body.getReader(),all=[];let n=0;
@@ -240,8 +274,9 @@ function getOcr(){
   })().catch(e=>{ocr=null;throw e});
 }
 let chain=Promise.resolve();
-function recognise(cv,n){
+function recognise(cv,n,B){
   const job=chain.then(async()=>{
+    if(book!==B||(n!==cur&&n!==cur+1))throw Error('bỏ qua'); // the reader has moved on
     const w=await getOcr();ocrPage=n;
     const{data}=await w.recognize(cv);const out=[];let p=0;
     for(const b of data.blocks||[])for(const q of b.paragraphs){p++;for(const l of q.lines)for(const o of l.words){
@@ -265,60 +300,94 @@ function sample(){
   }
   return{cv,words};
 }
-async function draw(n){
-  if(book.id==='sample')return sample();
-  let cv=document.createElement('canvas');
-  if(book.img){const i=book.img,s=Math.min(1,2200/Math.max(i.naturalWidth,1));cv.width=i.naturalWidth*s;cv.height=i.naturalHeight*s;cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);return{cv}}
-  const pg=await book.pdf.getPage(n),v=pg.getViewport({scale:1}),s=Math.min(1900/v.width,Math.sqrt(9e6/(v.width*v.height))),vp=pg.getViewport({scale:s});
+const need=()=>Math.min(1900,Math.max(1200,Math.ceil(Math.min(900,$('view').clientWidth)*$('zoom').value*(devicePixelRatio||1)))); // pixels across that the screen can show
+async function draw(n,B,width=need()){
+  if(B.id==='sample')return sample();
+  if(B.ready)await B.ready;
+  const cv=document.createElement('canvas');
+  if(B.img){const i=B.img,s=Math.min(1,2200/Math.max(i.naturalWidth,1));cv.width=i.naturalWidth*s;cv.height=i.naturalHeight*s;cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);return{cv}}
+  const pg=await B.pdf.getPage(n),v=pg.getViewport({scale:1}),s=Math.min(width/v.width,Math.sqrt(9e6/(v.width*v.height))),vp=pg.getViewport({scale:s});
   cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+  const text=pg.getTextContent().then(t=>{const w=fromText(t,vp);return w.length>8?w:null});text.catch(()=>{});
   await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
-  const words=fromText(await pg.getTextContent(),vp);
-  return{cv,words:words.length>8?words:null};
+  return{cv,text};
 }
 function getPage(n,force){
   if(force)cache.delete(n);
   if(cache.has(n))return cache.get(n);
-  const B=book,o={};
-  o.pic=draw(n);
-  o.words=o.pic.then(async r=>{
-    const key='ocr.'+B.id+'.'+n,old=!force&&await load(key);
-    if(old)return old;
-    if(r.words&&!force)return r.words;
+  const B=book;let words;
+  const read=async()=>{
+    const key='ocr.'+B.id+'.'+n,r=await o.pic;if(r.words)return r.words;
+    const old=!force&&await load(key);if(old)return old;
+    const t=await r.text;if(t&&!force)return t;
     if(book!==B)return[];
-    const w=await recognise(r.cv,n);save(key,w);return w;
-  });
-  o.words.catch(()=>cache.delete(n));
+    let cv=r.cv;if(B.pdf&&cv.width<1600)cv=(await draw(n,B,1900)).cv; // recognition needs a sharper picture than a phone screen does
+    const w=await recognise(cv,n,B);if(cv!==r.cv)cv.width=0;save(key,w);return w;
+  };
+  const o={pic:draw(n,B),get words(){return words??=read().catch(e=>{words=null;throw e})},get busy(){return words}}; // words are looked for only when asked
+  o.pic.catch(()=>{if(cache.get(n)===o)cache.delete(n)});
   cache.set(n,o);
-  for(const k of cache.keys())if(cache.size>4&&k!==cur&&k!==n){const q=cache.get(k);cache.delete(k);Promise.allSettled([q.pic,q.words]).then(([a])=>{if(a.value&&!a.value.cv.isConnected)a.value.cv.width=0})}
+  for(const[k,q]of cache)if(cache.size>4&&Math.abs(k-cur)>1&&k!==n){cache.delete(k);Promise.allSettled([q.pic,q.busy]).then(([a])=>{if(a.value&&!a.value.cv.isConnected)a.value.cv.width=0})}
   return o;
 }
+function around(n){ // get the neighbours ready while this page is being read
+  const g=gen,ok=()=>g===gen&&book.id!=='sample',go=k=>k>=1&&k<=book.n?getPage(k):null;
+  if(!ok())return;
+  const a=go(n+1);
+  Promise.resolve(a?.pic).then(()=>ok()&&a?.words).then(()=>ok()&&go(n-1)?.pic).catch(()=>{});
+}
+const pageNo=()=>{$('page').textContent=$('tpage').textContent=cur+' / '+book.n;$('page').disabled=$('tpage').disabled=book.n<2;$('prev').disabled=$('tprev').disabled=cur<2;$('next').disabled=$('tnext').disabled=cur>=book.n};
 async function show(n,force){
   stop();n=Math.max(1,Math.min(book.n,n||1));cur=n;const g=++gen;
-  $('page').textContent=n+' / '+book.n;$('page').disabled=book.n<2;$('prev').disabled=n<2;$('next').disabled=n>=book.n;
-  unselect();P={words:[],sents:[]};busy('Đang mở trang '+n+'…');
+  pageNo();
+  unselect();P={words:[],sents:[]};busy();const slow=setTimeout(()=>{if(g===gen)busy('Đang mở trang '+n+'…')},200);
   try{
     const o=getPage(n,force),{cv}=await o.pic;if(g!==gen)return false;
     sheet.querySelector('canvas')?.remove();sheet.prepend(cv);$('view').scrollTop=0;
-    const words=await o.words;if(g!==gen)return false;
-    P={words,sents:sentences(words),at:0};busy();
+    const words=await o.words;clearTimeout(slow);if(g!==gen)return false;
+    P={words,sents:sentences(words),at:0};busy();around(n);
     if(!words.length)say('Không tìm thấy chữ tiếng Anh trên trang này.');
-    if(book.id!=='sample'){store.set('last',{id:book.id,page:n});shown=book;seen(n,cv)}
+    if(book.id!=='sample'){store.set('last',{id:book.id,page:n});shown=book;seen(n,cv);snapSoon()}
     return true;
-  }catch(e){if(g===gen){busy();fail('Không đọc được trang này. '+(e.message||e))}return false}
+  }catch(e){clearTimeout(slow);if(g===gen){busy();fail('Không đọc được trang này. '+(e.message||e))}return false}
 }
 async function openFile(f,page=1,add=true){
   stop();busy('Đang mở sách…');
   try{
     const b={id:f.name+'.'+f.size,name:f.name};
-    if(f.type.startsWith('image/')){const i=new Image();i.src=URL.createObjectURL(f);await i.decode();b.img=i;b.n=1}
-    else{
-      if(!window.pdfjsLib)throw Error('Chưa tải được bộ đọc PDF. Kiểm tra mạng rồi mở lại trang.');
-      b.pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;b.n=b.pdf.numPages}
-    book=b;cache.clear();jumped=0;jump(false);$('name').textContent=f.name;
+    await fill(b,f);
+    const was=book.pdf;book=b;cache.clear();was?.destroy().catch(()=>{});jumped=0;jump(false);$('name').textContent=f.name;
     say('Chạm một từ để nghe từ đó. Chạm hai lần để nghe cả câu. Nhấn giữ rồi kéo để nghe một đoạn.');
     if(add)shelve(b,f);
     const l=store.get('last');await show(lib.find(x=>x.id===b.id)?.page||(l?.id===b.id?l.page:page));
   }catch(e){busy();fail(e.name==='PasswordException'?'PDF này có mật khẩu, hãy bỏ mật khẩu rồi mở lại.':'Không mở được file này. '+(e.message||e))}
+}
+
+async function sharpen(){ // a bigger page size needs a finer picture
+  const cv=sheet.querySelector('canvas');if(!book.pdf||!cv||cv.width>=need()-2)return;
+  const g=gen,n=cur;cache.clear();const o=getPage(n),r=await o.pic.catch(()=>null);if(!r||g!==gen)return;
+  sheet.querySelector('canvas')?.remove();sheet.prepend(r.cv);around(n);
+}
+
+// ---------- the last page read, kept as a picture so that the next start is immediate ----------
+let snapT;
+function snapSoon(){
+  clearTimeout(snapT);const g=gen,B=book,n=cur,p=P;
+  snapT=setTimeout(()=>{const cv=sheet.querySelector('canvas');if(g!==gen||!cv?.width||!lib.some(m=>m.id===B.id))return;
+    cv.toBlob(b=>b?.arrayBuffer().then(pic=>{if(g===gen)save('snap',{id:B.id,name:B.name,n:B.n,page:n,pic,words:p.words})}),'image/jpeg',.88)},1200);
+}
+async function fromSnap(z){ // true when the page is on screen; the book itself opens behind it
+  const url=URL.createObjectURL(new Blob([z.pic],{type:'image/jpeg'})),i=new Image();
+  try{i.src=url;await i.decode()}catch{return false}finally{URL.revokeObjectURL(url)}
+  const cv=document.createElement('canvas');cv.width=i.naturalWidth;cv.height=i.naturalHeight;cv.getContext('2d').drawImage(i,0,0);
+  const b={id:z.id,name:z.name,n:z.n};book=shown=b;cur=z.page;const g=++gen;cache.clear();
+  $('name').textContent=z.name;pageNo();sheet.querySelector('canvas')?.remove();sheet.prepend(cv);P={words:z.words,sents:sentences(z.words),at:0};
+  b.ready=load('bf.'+z.id).then(f=>{if(!f)throw Error('Không còn file của sách này trên máy. Hãy mở lại từ tệp.');return fill(b,f)});
+  b.ready.then(async()=>{ // swap in the sharp page without disturbing what is being read
+    if(g!==gen)return;const r=await getPage(z.page).pic;if(g!==gen)return;
+    sheet.querySelector('canvas')?.remove();sheet.prepend(r.cv);around(z.page);
+  }).catch(e=>{if(book===b)fail('Không mở được sách này. '+e.message)});
+  return true;
 }
 
 // ---------- books opened before ----------
@@ -456,6 +525,17 @@ function listVoices(){
   engines();
 }
 const rate=()=>+$('rate').value;
+const RATES=Array.from({length:16},(_,i)=>(5+i)/10),times=v=>String(v).replace('.',',')+'×';
+$('rate').append(...RATES.map(v=>new Option(times(v),v)));$('rate').value=1;
+let hurry=null,dim; // hurry: tells a device voice that is speaking to go on at the new speed
+function speed(v){
+  v=Math.min(2,Math.max(.5,Math.round(v*10)/10));$('rate').value=v;store.set('rate',String(v));
+  for(const b of document.querySelectorAll('.spd [data-d]')){const d=+b.dataset.d;if(!d)b.textContent=times(v);else b.disabled=d<0?v<=.5:v>=2}
+  audio.playbackRate=audio.defaultPlaybackRate=v;hurry?.();
+}
+for(const b of document.querySelectorAll('.spd [data-d]'))b.onclick=()=>{
+  speed(+b.dataset.d?rate()+b.dataset.d/10:1);};
+$('dock').addEventListener('click',()=>{$('dock').classList.add('on');clearTimeout(dim);dim=setTimeout(()=>$('dock').classList.remove('on'),2000)});
 // Some phones accept speak() and then stay silent, so watch for the start and try once more with a named voice.
 let diag='';
 function device(text,uri,onword){
@@ -463,15 +543,23 @@ function device(text,uri,onword){
   const mine=token,all=synth.getVoices(),en=all.filter(v=>/^en/i.test(v.lang));
   const named=en.find(v=>v.voiceURI===uri),safe=en.find(v=>/^en.US/i.test(v.lang)&&/samantha/i.test(v.name))||en.find(v=>/^en.US/i.test(v.lang)&&v.default)||en.find(v=>/^en.US/i.test(v.lang))||en[0];
   const attempt=v=>new Promise((ok,no)=>{
-    let over=false;const u=utter=new SpeechSynthesisUtterance(text),fin=(f,x)=>{if(over)return;over=true;clearTimeout(w);f(x)};
-    if(v)u.voice=v;u.lang=v?.lang||'en-US';u.rate=rate();u.volume=1;
-    const w=setTimeout(()=>fin(no,Error('silent')),2500);
-    u.onstart=()=>{clearTimeout(w);diag='đã phát, giọng '+(v?.name||'máy tự chọn')};
-    u.onend=()=>fin(ok);
-    u.onerror=e=>mine!==token?fin(ok):fin(no,Error(e.error||'lỗi không rõ'));
-    u.onboundary=e=>{if(e.name!=='sentence')onword?.(e.charIndex)};
-    if(synth.paused)synth.resume();
-    synth.speak(u);
+    let over=false,from=0,at=0,now,w,again;
+    const fin=(f,x)=>{if(over)return;over=true;clearTimeout(w);clearTimeout(again);if(hurry===change)hurry=null;f(x)};
+    const go=()=>{
+      if(mine!==token)return fin(ok);
+      const u=now=utter=new SpeechSynthesisUtterance(text.slice(from));
+      if(v)u.voice=v;u.lang=v?.lang||'en-US';u.rate=rate();u.volume=1;
+      w=setTimeout(()=>fin(no,Error('silent')),2500);
+      u.onstart=()=>{if(u===now){clearTimeout(w);diag='đã phát, giọng '+(v?.name||'máy tự chọn')}};
+      u.onend=()=>{if(u===now)fin(ok)};
+      u.onerror=e=>{if(u===now)mine!==token?fin(ok):fin(no,Error(e.error||'lỗi không rõ'))};
+      u.onboundary=e=>{if(u===now&&e.name!=='sentence'){at=from+e.charIndex;onword?.(at)}};
+      if(synth.paused)synth.resume();
+      synth.speak(u);
+    };
+    // a device voice cannot change speed midway, so say the rest again from the word it had reached
+    const change=()=>{from=at;now=null;clearTimeout(w);clearTimeout(again);synth.cancel();again=setTimeout(go,250)};
+    hurry=change;go();
   });
   return attempt(uri==='system'?null:named||safe).catch(async e=>{
     if(mine!==token)return;
@@ -659,7 +747,8 @@ async function voice(text,sel,t,onword){
   }
   return device(text,kind==='device'?v:'',onword);
 }
-function stop(){token++;playing=false;$('play').textContent='Đọc tiếp';try{if(synth?.speaking||synth?.pending)synth.cancel()}catch{}audio.pause();tts?.stop?.()}
+const playLook=on=>{$('play').textContent=on?'Dừng':'Đọc tiếp';$('go2').setAttribute('aria-label',on?'Dừng':'Đọc tiếp');$('go2p').setAttribute('d',on?'M6 6h12v12H6z':'M7 4.5v15l12-7.5z')};
+function stop(){token++;playing=false;playLook(false);try{if(synth?.speaking||synth?.pending)synth.cancel()}catch{}audio.pause();tts?.stop?.()}
 
 // ---------- highlight ----------
 function mark(ids,hot){
@@ -673,26 +762,27 @@ function mark(ids,hot){
 function follow(){const i=marks.firstChild;if(!i)return;const a=i.getBoundingClientRect(),v=$('view').getBoundingClientRect();if(a.top<v.top+20||a.bottom>v.bottom-60)$('view').scrollBy({top:a.top-v.top-v.height*.3,behavior:'smooth'})}
 
 // ---------- reading ----------
+let heard=null; // the word or sentence read last, for Đọc lại
 async function readWord(i){
-  stop();const t=token,a=split(P.words,i)?[i,i+1]:i&&split(P.words,i-1)?[i-1,i]:[i];
+  stop();heard=()=>readWord(i);const t=token,a=split(P.words,i)?[i,i+1]:i&&split(P.words,i-1)?[i-1,i]:[i];
   const text=speech(P.words,a).text.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu,'')||P.words[i].t;
   P.at=P.sents.findIndex(s=>s.includes(i));mark([],a);say(text);
   try{await voice(text,$('vw').value,t)}catch(e){if(t===token)fail(e.message)}
 }
 async function oneSentence(k,t){
-  P.at=k;const ids=P.sents[k],{text,map}=speech(P.words,ids);mark(ids);follow();say(text);
+  P.at=k;heard=()=>readSentence(k);const ids=P.sents[k],{text,map}=speech(P.words,ids);mark(ids);follow();say(text);
   await voice(text,$('vs').value,t,c=>{if(t!==token)return;let h=map[0][1];for(const[s,i]of map)if(s<=c)h=i;mark(ids,[h])});
 }
 async function readSentence(k){stop();const t=token;try{await oneSentence(k,t)}catch(e){if(t===token)fail(e.message)}}
 async function playFrom(k){
-  stop();let t=token;playing=true;$('play').textContent='Dừng';
+  stop();let t=token;playing=true;playLook(true);
   try{
     for(;;){
       if(k>=P.sents.length){
         if(cur>=book.n)break;
-        const ok=await show(cur+1);if(!ok)return;t=token;playing=true;$('play').textContent='Dừng';k=0;if(!P.sents.length)continue;
+        const ok=await show(cur+1);if(!ok)return;t=token;playing=true;playLook(true);k=0;if(!P.sents.length)continue;
       }
-      if(cur<book.n&&k>=P.sents.length-4)getPage(cur+1);
+      if(cur<book.n&&k>=P.sents.length-4)getPage(cur+1).words.catch(()=>{});
       ahead(k);await oneSentence(k,t);if(t!==token)return;k++;
     }
   }catch(e){if(t===token)fail(e.message)}
@@ -702,9 +792,9 @@ async function playFrom(k){
 // ---------- selected passage ----------
 let sel=null,from=-1; // sel: [first word, last word]; from: first word tapped in Đoạn mode
 const span=([a,b])=>Array.from({length:b-a+1},(_,i)=>a+i);
-function unselect(){sel=null;from=-1;marks.textContent='';$('selbar').hidden=true}
+function unselect(){heard=null;sel=null;from=-1;marks.textContent='';$('selbar').hidden=true}
 async function readRange(){
-  if(!sel)return;stop();const t=token,ids=span(sel);playing=true;$('play').textContent='Dừng';$('selbar').hidden=false;mark(ids);
+  if(!sel)return;stop();const t=token,ids=span(sel);playing=true;playLook(true);$('selbar').hidden=false;mark(ids);
   try{
     for(let k=0;k<P.sents.length;k++){
       const part=P.sents[k].filter(i=>i>=ids[0]&&i<=ids[ids.length-1]);if(!part.length)continue;
@@ -716,6 +806,11 @@ async function readRange(){
   if(t===token){stop();mark(ids)}
 }
 function choose(a,b){sel=a<b?[a,b]:[b,a];from=-1;readRange()}
+$('redo').onclick=()=>{ // while reading on: this sentence again, then onwards; otherwise whatever was heard last
+  if(!P.sents.length)return;
+  if(sel)readRange();else if(playing)playFrom(P.at||0);else if(heard)heard();else readSentence(P.at||0);
+};
+$('go2').onclick=()=>$('play').click();
 $('again').onclick=()=>readRange();
 $('clear').onclick=()=>{stop();unselect();say('Đã bỏ chọn.')};
 
@@ -763,7 +858,7 @@ function hit(e){
   return bd<Math.max(.012,14/r.width)?best:-1;
 }
 const sentOf=i=>P.sents.findIndex(s=>s.includes(i));
-function blank(){if(playing||synth?.speaking||sounding)stop();else full(!document.body.classList.contains('full'))} // empty space: stop, or hide and show the bars
+function blank(){if(Date.now()-quiet<400)return;if(playing||synth?.speaking||sounding)stop();else full(!document.body.classList.contains('full'))} // empty space: stop, or hide and show the bars
 $('view').addEventListener('click',e=>{if(e.target===$('view'))blank()});
 $('hide').onclick=()=>full(true);$('bars').onclick=()=>full(false);
 sheet.addEventListener('click',e=>{
@@ -793,18 +888,19 @@ else{
   $('drive').onclick=openDrive;$('dset').onclick=()=>dcfg($('dcfg').hidden);
   for(const i of['gcid','gpkey']){$(i).value=store.get(i,'');$(i).onchange=e=>{store.set(i,e.target.value.trim());dtoken=null;dprep()}}
 }
-$('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
+$('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);$('tprev').onclick=()=>show(cur-1);$('tnext').onclick=()=>show(cur+1);
 // jump to any page: type a number or drag the slider, then Đi; "Về trang" undoes the last jump
 let jumped=0;
 const jump=open=>{
   if(open)panel(false);
-  $('jump').hidden=!open;$('page').setAttribute('aria-expanded',open);$('jmsg').hidden=true;if(!open)return;
+  document.body.classList.toggle('jumping',open);$('jump').hidden=!open;$('page').setAttribute('aria-expanded',open);$('jmsg').hidden=true;if(!open)return;
   $('slide').max=book.n;$('to').value=$('slide').value=cur;
   $('ret').hidden=!jumped||jumped===cur;$('ret').textContent='Về trang '+jumped;
   $('to').focus();$('to').select();
 };
 const goTo=n=>{if(n!==cur){jumped=cur;show(n)}$('to').blur();jump(false)};
-$('page').onclick=()=>jump($('jump').hidden);
+$('page').onclick=$('tpage').onclick=()=>jump($('jump').hidden);
+$('view').addEventListener('pointerdown',()=>{if(document.body.classList.contains('full')&&!$('jump').hidden){quiet=Date.now()+300;$('to').blur();jump(false)}}); // a tap on the page puts the panel away
 $('to').oninput=()=>{const n=+$('to').value;$('jmsg').hidden=true;if(n>=1&&n<=book.n)$('slide').value=n};
 $('slide').oninput=()=>{$('to').value=$('slide').value;$('jmsg').hidden=true};
 $('ret').onclick=()=>goTo(jumped);
@@ -822,10 +918,12 @@ $('gear').onclick=()=>{const h=$('set').hidden=!$('set').hidden;$('gear').setAtt
 $('test').onclick=async()=>{
   stop();const t=token,n=synth?synth.getVoices():[];$('note').textContent='Đang phát thử…';diag='';let res='xong';
   try{await device('This is a sound test.',$('vs').value.startsWith('device:')?$('vs').value.slice(7):'')}catch(e){res=e.message}
-  if(t===token)$('note').textContent='Bản 8. Giọng trên máy: '+n.length+' (tiếng Anh: '+n.filter(v=>/^en/i.test(v.lang)).length+'). Kết quả: '+(diag||'không rõ')+'; '+res+'. Giọng câu: '+$('vs').value+'. Giọng từ: '+$('vw').value+'.';
+  if(t===token)$('note').textContent='Bản 11. Giọng trên máy: '+n.length+' (tiếng Anh: '+n.filter(v=>/^en/i.test(v.lang)).length+'). Kết quả: '+(diag||'không rõ')+'; '+res+'. Giọng câu: '+$('vs').value+'. Giọng từ: '+$('vw').value+'.';
 };
 $('reocr').onclick=()=>book.id==='sample'?say('Hãy mở một cuốn sách trước.'):show(cur,true);
-for(const i of['vs','vw','rate','zoom','gmodel']){const s=store.get(i);if(s&&i[0]!=='v')$(i).value=s;$(i).addEventListener('change',()=>{store.set(i,$(i).value);if(i[0]==='v')engines();if(i==='zoom')zoom()})}
+for(const i of['vs','vw','zoom','gmodel','pill']){const s=store.get(i);if(s&&i[0]!=='v')$(i).value=s;$(i).addEventListener('change',()=>{store.set(i,$(i).value);if(i[0]==='v')engines();if(i==='zoom'){zoom();sharpen()}if(i==='pill')pill()})}
+const pill=()=>{const v=$('pill').value,c=document.body.classList;c.toggle('nospd',v==='0'||v==='p');c.toggle('noturn',v==='0'||v==='s')};pill();
+$('rate').onchange=()=>speed(rate());speed(+store.get('rate',1)||1);
 const zoom=()=>{const z=+$('zoom').value;sheet.style.width=z*100+'%';sheet.style.setProperty('--z',z)};zoom();
 if(inClaude){document.querySelectorAll('.api').forEach(e=>e.remove());$('note').textContent='Sách nằm trên máy bạn, không tải lên đâu. Giọng Claude gửi câu cần đọc đến Claude để tạo tiếng.'}
 else{$('gkey').value=store.get('gkey','');$('gkey').onchange=e=>{const k=e.target.value.trim();store.set('gkey',k);if(/^sk-/.test(k))$('note').textContent='Key bắt đầu bằng sk không phải key Google. Hãy chọn API khác trong bảng rồi dán key vào đó.';engines()};
@@ -835,16 +933,18 @@ else{$('gkey').value=store.get('gkey','');$('gkey').onchange=e=>{const k=e.targe
   $('ofind').onclick=findModels;$('olist').onchange=()=>pick(false);
   $('note').textContent='Key chỉ lưu trong trình duyệt này. Câu đã tạo được lưu lại, nghe lại không tốn thêm phí.'}
 document.addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;if(e.key===' '){e.preventDefault();$('play').click()}else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1)});
-if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 listVoices();synth?.addEventListener?.('voiceschanged',listVoices);
 if(inClaude)window.claude.use('tts').then(t=>{if(t){tts=t;listVoices()}}).catch(()=>{});
 const icon=navigator.standalone||matchMedia('(display-mode: standalone)').matches; // opened from the Home Screen
-show(1).then(async()=>{
-  await libReady;const id=store.get('last')?.id;let f=id&&lib.some(m=>m.id===id)&&await load('bf.'+id);
-  const old=f?null:await load('book');f||=old; // the single book kept by earlier versions moves onto the shelf
-  if(!f||book.id!=='sample')return;
-  if(store.get('full',!!icon))full(true);
-  await openFile(f);if(old&&await load('bf.'+f.name+'.'+f.size))drop('book');
-});
+(async()=>{
+  await libReady;const last=store.get('last'),known=last&&lib.some(m=>m.id===last.id),z=known&&await load('snap');
+  if(known&&store.get('full',!!icon))full(true);
+  if(z?.id===last?.id&&z&&z.page===last.page&&await fromSnap(z))return;
+  let f=known&&await load('bf.'+last.id);const old=f?null:await load('book');f||=old; // the single book kept by earlier versions moves onto the shelf
+  if(!f)return show(1);
+  if(old&&store.get('full',!!icon))full(true);
+  await openFile(f);if(book.id==='sample'&&!sheet.querySelector('canvas')){const t=$('cap').textContent;await show(1);say(t)}
+  if(old&&await load('bf.'+f.name+'.'+f.size))drop('book');
+})();
 }
 </script></body></html>
